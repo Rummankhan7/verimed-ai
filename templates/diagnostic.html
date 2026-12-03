@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic Deliberation — VeriMed-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#142B3A',forest:'#138B65',emerald:'#20B879',mint:'#E9F8F0',pale:'#F0FBF5',off:'#FCFEFD',cyan:'#55BFC1',clinical:'#477EBB',lav:'#8B75C7',warn:'#D95757'},
+fontFamily:{head:['Manrope','sans-serif'],body:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<style>
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.flow{stroke-dasharray:4 6;animation:flow 1.4s linear infinite}
+.grid-bg{background-image:radial-gradient(rgba(20,43,58,.08) 1px,transparent 1px);background-size:18px 18px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.nd{opacity:.3;transition:opacity .4s}
+.ag[data-s=running] .nd{opacity:1;animation:np 1.4s ease-in-out infinite}.ag[data-s=completed] .nd{opacity:1}.ag[data-s=failed] .nd{fill:#D95757!important;opacity:1}
+@keyframes np{50%{opacity:.45}}
+#stage:not([data-run="1"]) .flow{animation:none;opacity:.3}
+.li{position:relative;padding-left:14px;font-size:13px;line-height:1.5;color:rgba(20,43,58,.78)}.li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--c,#20B879)}
+.sk{background:linear-gradient(90deg,#e9f0ee,#f6faf8,#e9f0ee);background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:8px}@keyframes sk{to{background-position:-200% 0}}
+</style>
+<script>try{if(localStorage.getItem("vm-sb")==="1")document.documentElement.classList.add("collapsed")}catch(e){}document.documentElement.classList.add("preload")</script>
+</head>
+<body class="min-h-screen">
+
+<!-- SIDEBAR -->
+<aside id="sb" aria-label="Primary navigation">
+ <a href="index.html" class="sb-brand" aria-label="VeriMed-AI home">
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none"><g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g><circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/></svg>
+  <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
+ </a>
+ <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
+  <a class="sb-item" href="dashboard.html" data-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+  <div class="sb-sep" role="presentation"></div>
+  <a class="sb-item" href="new-case.html" data-label="New Clinical Case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+  <a class="sb-item" href="diagnostic.html" data-label="Diagnostic Deliberation" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+  <a class="sb-item" href="reports.html" data-label="Diagnostic Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+  <a class="sb-item" href="treatment.html" data-label="Treatment Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+  <a class="sb-item" href="verification.html" data-label="Formal Verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+  <a class="sb-item" href="audit.html" data-label="Audit History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
+ </nav>
+ <div class="border-t border-navy/10 py-3">
+  <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Expand sidebar">
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="sb-label">Collapse</span></button>
+ </div>
+</aside>
+<div id="scrim"></div>
+<div id="shell">
+<header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
+ <div class="px-5 h-[68px] flex items-center gap-3">
+  <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+  <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
+  <div class="ml-auto flex items-center gap-2">
+   <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+   <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navModel"></i><span id="navModelTxt">Model…</span></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-5 pb-16">
+<section class="pt-12 pb-8 rise">
+ <p class="lbl text-forest mb-4">Engine 01 · Diagnostic Falsification</p>
+ <h1 class="font-extrabold tracking-tight leading-[1.02] text-5xl md:text-6xl">Diagnostic <span class="bg-gradient-to-r from-emerald via-cyan to-clinical bg-clip-text text-transparent">Deliberation</span>.</h1>
+ <p class="mt-5 text-lg text-navy/65 max-w-2xl">Three independent specialists challenge the working diagnosis. Every finding on this page comes from the backend; nothing is pre-filled.</p>
+</section>
+
+<section class="card p-6 grid lg:grid-cols-[1fr_auto] gap-5 items-end rise" style="transform:none">
+ <div><label class="lbl text-navy/50" for="caseSel">Clinical case</label>
+  <select id="caseSel" class="mt-2 w-full border border-navy/15 bg-off rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald/50"><option value="">Loading cases…</option></select>
+  <div id="caseMeta" class="mt-3 text-sm text-navy/65 min-h-[20px]" role="status"></div></div>
+ <div class="flex flex-wrap gap-2">
+  <button id="runBtn" type="button" disabled class="btn bg-forest text-white font-semibold rounded-full px-6 py-3 hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">Run Diagnostic Analysis →</button>
+  <button id="stopBtn" type="button" hidden class="btn border border-navy/20 bg-off font-semibold rounded-full px-6 py-3 hover:bg-mint">Stop watching</button>
+  <a href="new-case.html" class="btn border border-navy/20 bg-off font-semibold rounded-full px-6 py-3 hover:bg-mint">+ New Case</a></div>
+</section>
+<p id="runMsg" class="mt-3 text-sm min-h-[20px]" role="status" aria-live="polite"></p>
+
+<section id="stage" data-run="0" class="card mt-8 p-6 relative overflow-hidden rise" style="transform:none" aria-labelledby="stg">
+ <div class="absolute inset-0 grid-bg opacity-60 pointer-events-none"></div>
+ <div class="relative">
+  <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="lbl text-forest">Deliberation network</p><h2 id="stg" class="text-2xl font-extrabold mt-1">Independent challenge, then synthesis</h2></div>
+   <div class="text-right"><span id="ovBadge" class="badge bg-navy/5 text-navy/60">No analysis loaded</span><p id="elapsed" class="lbl text-navy/45 mt-2 min-h-[16px]"></p></div></div>
+  <svg viewBox="0 0 760 250" class="w-full mt-4 max-h-[300px]" role="img" aria-label="Three specialist agents feeding a diagnostic synthesis node">
+   <g class="flow" stroke="#55BFC1" stroke-width="1.6" fill="none"><path d="M150 45C300 45 360 125 520 125"/><path d="M150 125H520"/><path d="M150 205C300 205 360 125 520 125"/><path d="M590 125H690"/></g>
+   <g class="ag" id="n-cardio" data-s="idle"><circle class="nd" cx="120" cy="45" r="22" style="fill:#477EBB"/><text x="156" y="49" font-size="11" font-family="JetBrains Mono" fill="#142B3A">CARDIOLOGY</text></g>
+   <g class="ag" id="n-tox" data-s="idle"><circle class="nd" cx="120" cy="125" r="22" style="fill:#55BFC1"/><text x="156" y="129" font-size="11" font-family="JetBrains Mono" fill="#142B3A">TOX / METABOLIC</text></g>
+   <g class="ag" id="n-inf" data-s="idle"><circle class="nd" cx="120" cy="205" r="22" style="fill:#8B75C7"/><text x="156" y="209" font-size="11" font-family="JetBrains Mono" fill="#142B3A">INFECTIOUS DISEASE</text></g>
+   <g class="ag" id="n-syn" data-s="idle"><circle class="nd" cx="555" cy="125" r="42" style="fill:#20B879"/><circle cx="555" cy="125" r="22" fill="#138B65"/><circle cx="555" cy="125" r="6" fill="#fff"/><text x="610" y="105" font-size="11" font-family="JetBrains Mono" fill="#138B65">SYNTHESIS</text></g>
+   <rect x="690" y="108" width="62" height="34" rx="17" fill="#142B3A"/><text x="721" y="129" text-anchor="middle" font-size="10" font-family="JetBrains Mono" fill="#fff">REVIEW</text></svg>
+ </div>
+</section>
+
+<section class="mt-8 grid lg:grid-cols-3 gap-5" aria-label="Specialist findings">
+<article class="card p-5" style="transform:none"><div class="flex items-center justify-between gap-2"><span class="lbl text-clinical">Cardiology Skeptic</span><span id="b-cardio" class="badge bg-navy/5 text-navy/60">Not run</span></div><div id="a-cardio" class="mt-4 grid gap-4 text-sm" style="--c:#477EBB"><p class="text-navy/50 text-sm">Awaiting analysis. Nothing is shown until the backend returns it.</p></div></article><article class="card p-5" style="transform:none"><div class="flex items-center justify-between gap-2"><span class="lbl text-cyan">Toxicology / Metabolic Skeptic</span><span id="b-tox" class="badge bg-navy/5 text-navy/60">Not run</span></div><div id="a-tox" class="mt-4 grid gap-4 text-sm" style="--c:#55BFC1"><p class="text-navy/50 text-sm">Awaiting analysis. Nothing is shown until the backend returns it.</p></div></article><article class="card p-5" style="transform:none"><div class="flex items-center justify-between gap-2"><span class="lbl text-lav">Infectious Disease Skeptic</span><span id="b-inf" class="badge bg-navy/5 text-navy/60">Not run</span></div><div id="a-inf" class="mt-4 grid gap-4 text-sm" style="--c:#8B75C7"><p class="text-navy/50 text-sm">Awaiting analysis. Nothing is shown until the backend returns it.</p></div></article>
+</section>
+
+<section class="mt-12" aria-labelledby="syn">
+ <p class="lbl text-forest">Evidence synthesis</p><h2 id="syn" class="text-3xl font-extrabold mt-1">Diagnostic Synthesis</h2>
+ <div class="card mt-5 p-6" style="transform:none">
+  <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="lbl text-navy/50">Working diagnosis</p><p id="synDx" class="text-xl font-bold mt-1">—</p></div><span id="synUrg"></span></div>
+  <div id="synGrid" class="mt-6 grid sm:grid-cols-2 xl:grid-cols-4 gap-5"></div>
+  <div class="mt-7 flex flex-wrap gap-2.5 border-t border-navy/10 pt-5">
+   <a id="lnkRep" href="reports.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Open Diagnostic Report</a>
+   <a id="lnkTrt" href="treatment.html" class="btn bg-navy text-white rounded-full px-5 py-2.5 text-sm font-semibold hover:shadow-lg">Continue to Treatment Planning →</a>
+   <a id="lnkAud" href="audit.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Audit History</a></div>
+ </div>
+ <p class="text-xs text-navy/55 mt-3 leading-relaxed">Agent challenges are decision support, not diagnoses. Every finding requires qualified clinician review before any clinical action.</p>
+</section>
+</main>
+<footer class="border-t border-navy/10 bg-off/70">
+ <p class="max-w-[1400px] mx-auto px-5 py-6 text-xs text-navy/55 leading-relaxed">VeriMed-AI is an experimental clinical decision-support research prototype. It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems. All findings and medication proposals require qualified clinician review. Formal verification evaluates only explicitly encoded constraints and does not establish clinical safety.</p>
+</footer>
+
+</div>
+
+<script>
+/* ===== CONFIG — adjust to match your FastAPI routes ===== */
+const API_BASE = 'http://127.0.0.1:8000';
+const EP = {
+  health:  '/health',
+  cases:   '/api/cases',                                  // array or {items:[...]}
+  caseOne: id => `/api/cases/${encodeURIComponent(id)}`,  // single case
+  run:     '/api/diagnostics/run',                        // POST {case_id} -> starts analysis (may return result or just a status)
+  result:  id => `/api/diagnostics/${encodeURIComponent(id)}`, // GET latest analysis for a case
+};
+const POLL_MS = 3000, POLL_MAX_MS = 10 * 60 * 1000;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = d => Array.isArray(d) ? d : (d?.items || d?.data || d?.results || []);
+const pick = (o, ...k) => { for (const x of k) if (o?.[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; return null; };
+async function api(path, opts = {}, ms = 8000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(API_BASE + path, {headers:{'Content-Type':'application/json'}, ...opts, signal: c.signal});
+    if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+const root=document.documentElement, navItems=[...document.querySelectorAll('.sb-item')];
+const isDesktop=()=>matchMedia('(min-width:1024px)').matches;
+function syncSb(){
+  const c=root.classList.contains('collapsed')&&isDesktop();
+  navItems.forEach(a=>c?a.setAttribute('title',a.dataset.label):a.removeAttribute('title'));
+  const t=$('#sbToggle'); t.setAttribute('aria-expanded',String(!c)); t.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar'); t.dataset.label=c?'Expand sidebar':'Collapse sidebar';
+  t.querySelector('.sb-label').textContent=c?'Expand':'Collapse';
+}
+$('#sbToggle').addEventListener('click',()=>{root.classList.toggle('collapsed');try{localStorage.setItem('vm-sb',root.classList.contains('collapsed')?'1':'0')}catch(e){}syncSb()});
+const closeDrawer=()=>root.classList.remove('sb-open');
+$('#menuBtn').addEventListener('click',()=>root.classList.add('sb-open'));
+$('#scrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+navItems.forEach(a=>a.addEventListener('click',closeDrawer));
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{closeDrawer();syncSb()});
+syncSb();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('preload')));
+
+/* ---------- helpers ---------- */
+const txt = o => typeof o === 'string' ? o : (pick(o,'diagnosis','name','finding','test','title','text','description','statement') || JSON.stringify(o));
+const items = v => v == null ? [] : (Array.isArray(v) ? v : [v]).map(txt);
+const ul = a => a.length ? a.map(x => `<li class="li">${esc(x)}</li>`).join('') : '<li class="text-navy/40 text-xs">None reported</li>';
+const urgCls = {'Critical Concern':'bg-warn/10 text-warn','High Concern':'bg-warn/10 text-warn','Moderate Concern':'bg-clinical/10 text-clinical','Low Concern':'bg-mint text-forest','Insufficient Information':'bg-navy/5 text-navy/60'};
+const stKey = v => { const s = String(v ?? '').toLowerCase(); return /complete|done|success/.test(s) ? 'completed' : /fail|error/.test(s) ? 'failed' : /run|progress|active|pending|queue/.test(s) ? 'running' : /review/.test(s) ? 'completed' : 'idle'; };
+const stLbl = {idle:'Not run', running:'Running', completed:'Completed', failed:'Failed'};
+const stCls = {idle:'bg-navy/5 text-navy/60', running:'bg-clinical/10 text-clinical', completed:'bg-mint text-forest', failed:'bg-warn/10 text-warn'};
+const AGENTS = [['cardio',/cardio/i,'Cardiology Skeptic'],['tox',/tox|metab/i,'Toxicology / Metabolic Skeptic'],['inf',/infect/i,'Infectious Disease Skeptic']];
+const setMsg = (t, cls = 'text-navy/60') => { const m = $('#runMsg'); m.className = 'mt-3 text-sm min-h-[20px] ' + cls; m.innerHTML = t; };
+
+const qs = new URLSearchParams(location.search);
+let caseId = qs.get('id') || qs.get('case') || '', CASES = [], poll = null, tick = null, t0 = 0;
+
+/* ---------- header health chips (real /health only) ---------- */
+(async () => {
+  const dot = (id, tid, ok, label) => { $(id).className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); $(tid).textContent = label; };
+  try { const h = await api(EP.health); const c = h?.components || h || {};
+    const m = c.model; const mo = typeof m === 'object' && m ? (m.status ?? m.ok) : m;
+    dot('#navBackend','#navBackendTxt', true, 'Backend operational');
+    dot('#navModel','#navModelTxt', mo === undefined ? null : /^(ok|up|healthy|operational|ready|connected|available|true)$/i.test(String(mo)), 'Model ' + (mo === undefined ? 'unknown' : /^(ok|up|healthy|operational|ready|connected|available|true)$/i.test(String(mo)) ? 'operational' : 'unavailable'));
+  } catch (e) { dot('#navBackend','#navBackendTxt', false, 'Backend unavailable'); dot('#navModel','#navModelTxt', false, 'Model unavailable'); }
+})();
+
+/* ---------- cases ---------- */
+const cid = c => pick(c,'case_id','id','_id');
+async function loadCases() {
+  const sel = $('#caseSel');
+  try { CASES = list(await api(EP.cases)); } catch (e) { CASES = []; sel.innerHTML = '<option value="">Cases unavailable</option>'; setMsg(`<span class="text-warn font-medium">Could not load cases.</span> ${esc(e.message)}. Is the backend running at ${esc(API_BASE)}?`); if (!caseId) return; }
+  if (caseId && !CASES.some(c => cid(c) === caseId)) CASES.unshift({case_id: caseId});
+  sel.innerHTML = '<option value="">Select a clinical case…</option>' + CASES.map(c => `<option value="${esc(cid(c))}">${esc(cid(c))} — ${esc(pick(c,'patient_identifier','patient_id','patient','name') || 'patient')}${pick(c,'working_diagnosis','diagnosis') ? ' · ' + esc(pick(c,'working_diagnosis','diagnosis')) : ''}</option>`).join('');
+  if (!CASES.length) sel.innerHTML = '<option value="">No cases yet</option>';
+  if (caseId) { sel.value = caseId; selectCase(caseId); }
+}
+async function selectCase(id) {
+  stopPoll(); caseId = id; resetView(); $('#runBtn').disabled = !id;
+  ['#lnkRep','#lnkTrt','#lnkAud'].forEach((s, i) => $(s).href = ['reports.html?case=','treatment.html?case=','audit.html?case='][i] + encodeURIComponent(id || ''));
+  if (!id) { $('#caseMeta').textContent = ''; return; }
+  history.replaceState(null, '', '?id=' + encodeURIComponent(id));
+  $('#caseMeta').innerHTML = '<div class="sk h-4 w-2/3"></div>';
+  let c = CASES.find(x => cid(x) === id) || {};
+  try { c = {...c, ...(await api(EP.caseOne(id)))}; } catch (e) {}
+  const bits = [['Patient', pick(c,'patient_identifier','patient_id','patient','name')], ['Age', pick(c,'age','patient_age')], ['Working diagnosis', pick(c,'working_diagnosis','diagnosis','initial_diagnosis')], ['Urgency', pick(c,'urgency','urgency_classification')]].filter(b => b[1]);
+  $('#caseMeta').innerHTML = bits.length ? bits.map(b => `<span class="mr-4"><span class="lbl text-navy/45">${b[0]}</span> <b>${esc(b[1])}</b></span>`).join('') : 'No case details returned by the backend.';
+  try { render(await api(EP.result(id))); setMsg('Showing the latest saved analysis for this case.'); }
+  catch (e) { setMsg(e.status === 404 ? 'No analysis has been run for this case yet.' : `<span class="text-warn font-medium">Could not load analysis.</span> ${esc(e.message)}`); }
+}
+
+/* ---------- rendering ---------- */
+function resetView() {
+  AGENTS.forEach(([k]) => { $('#n-' + k).dataset.s = 'idle'; $('#b-' + k).className = 'badge ' + stCls.idle; $('#b-' + k).textContent = stLbl.idle;
+    $('#a-' + k).innerHTML = '<p class="text-navy/50 text-sm">Awaiting analysis. Nothing is shown until the backend returns it.</p>'; });
+  $('#n-syn').dataset.s = 'idle'; $('#synDx').textContent = '—'; $('#synUrg').innerHTML = ''; $('#synGrid').innerHTML = '';
+  $('#ovBadge').className = 'badge ' + stCls.idle; $('#ovBadge').textContent = 'No analysis loaded'; $('#stage').dataset.run = '0'; $('#elapsed').textContent = '';
+}
+function agentOf(d, re, key) {
+  const raw = pick(d,'agents','agent_results','specialists','specialist_results');
+  if (raw && !Array.isArray(raw)) { const e = Object.entries(raw).find(([n]) => re.test(n)); return e ? {name: e[0], ...(typeof e[1] === 'object' ? e[1] : {status: e[1]})} : null; }
+  if (Array.isArray(raw)) return raw.find(a => re.test(String(pick(a,'agent','name','specialist','role') || ''))) || null;
+  return null;
+}
+function render(d) {
+  const ov = stKey(pick(d,'diagnostic_status','status','analysis_status'));
+  const done = [].concat(pick(d,'completed_agents') || []).map(String), fail = [].concat(pick(d,'failed_agents') || []).map(String);
+  const running = ov === 'running';
+  $('#stage').dataset.run = running ? '1' : '0';
+  const ob = $('#ovBadge'); ob.className = 'badge ' + stCls[ov]; ob.textContent = pick(d,'diagnostic_status','status','analysis_status') || stLbl[ov];
+  AGENTS.forEach(([k, re]) => {
+    const a = agentOf(d, re, k);
+    let s = a ? stKey(pick(a,'status','state')) : 'idle';
+    if (a && s === 'idle' && Object.keys(a).length > 1) s = 'completed';
+    if (done.some(n => re.test(n))) s = 'completed'; if (fail.some(n => re.test(n))) s = 'failed';
+    $('#n-' + k).dataset.s = s; const b = $('#b-' + k); b.className = 'badge ' + stCls[s]; b.textContent = stLbl[s];
+    const sum = a && pick(a,'summary','assessment','challenge','rationale','reasoning');
+    const blocks = a ? [['Challenge to working diagnosis', sum ? [sum] : []], ['Contradictory evidence', items(pick(a,'contradictory_evidence','contradictions'))], ['Dangerous alternatives', items(pick(a,'dangerous_alternatives','alternative_diagnoses','alternatives'))], ['Missing information', items(pick(a,'missing_information','missing_evidence'))], ['Suggested tests', items(pick(a,'recommended_tests','suggested_tests','tests'))]].filter(x => x[1].length) : [];
+    $('#a-' + k).innerHTML = blocks.length ? blocks.map(([t, v]) => `<div><p class="lbl text-navy/45 mb-1.5">${t}</p><ul class="grid gap-1.5">${ul(v.map(txt))}</ul></div>`).join('')
+      : `<p class="text-navy/50 text-sm">${s === 'failed' ? '<span class="text-warn">This agent failed.</span> ' : ''}${running ? 'Analysis is in progress. The backend has not reported agent-level detail yet.' : 'No findings returned for this agent.'}</p>`;
+  });
+  const S = pick(d,'synthesis','final_synthesis','report','final_report') || d;
+  const dx = pick(S,'working_diagnosis','diagnosis') || pick(d,'working_diagnosis','diagnosis');
+  $('#synDx').textContent = dx || '—';
+  const u = pick(S,'urgency','urgency_classification') || pick(d,'urgency'); $('#synUrg').innerHTML = u ? `<span class="badge ${urgCls[u] || 'bg-navy/5 text-navy/60'}">${esc(u)}</span>` : '';
+  const cols = [['Observed facts', items(pick(S,'observed_facts','facts')), '#20B879'], ['Clinical inferences', items(pick(S,'clinical_inferences','inferences')), '#477EBB'], ['Missing information', items(pick(S,'missing_information')), '#8B75C7'], ['Unresolved questions', items(pick(S,'unresolved_questions','open_questions')), '#55BFC1']];
+  const has = cols.some(c => c[1].length);
+  $('#synGrid').innerHTML = has ? cols.map(([t, v, c]) => `<div style="--c:${c}"><p class="lbl text-navy/45 mb-2">${t}</p><ul class="grid gap-1.5">${ul(v)}</ul></div>`).join('') : '<p class="text-navy/50 text-sm sm:col-span-2 xl:col-span-4">No synthesis has been returned yet.</p>';
+  $('#n-syn').dataset.s = has ? 'completed' : (running ? 'running' : 'idle');
+  return ov;
+}
+
+/* ---------- run + poll ---------- */
+const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+function stopPoll() { clearTimeout(poll); clearInterval(tick); poll = tick = null; $('#stopBtn').hidden = true; $('#runBtn').disabled = !caseId; }
+const terminal = d => /complete|fail|error|review/i.test(String(pick(d,'diagnostic_status','status','analysis_status') || ''));
+async function pollOnce() {
+  try {
+    const d = await api(EP.result(caseId)); const ov = render(d);
+    if (terminal(d) || ov === 'completed' || ov === 'failed') { stopPoll(); $('#elapsed').textContent = 'Finished'; setMsg(ov === 'failed' ? '<span class="text-warn font-medium">The analysis ended with a failure.</span> Review agent status above.' : '<span class="text-forest font-medium">Analysis complete.</span> Clinician review is required.'); return; }
+  } catch (e) { if (e.status !== 404) setMsg(`<span class="text-warn font-medium">Waiting on backend…</span> ${esc(e.message)}`); }
+  if (Date.now() - t0 > POLL_MAX_MS) { stopPoll(); setMsg('Stopped watching after 10 minutes. Reload to check again.', 'text-warn'); return; }
+  poll = setTimeout(pollOnce, POLL_MS);
+}
+$('#runBtn').addEventListener('click', async () => {
+  if (!caseId) return; resetView(); $('#runBtn').disabled = true; $('#stopBtn').hidden = false; t0 = Date.now();
+  setMsg('Submitting case to the diagnostic engine…');
+  tick = setInterval(() => $('#elapsed').textContent = 'Elapsed ' + mmss(Math.floor((Date.now() - t0) / 1000)) + ' (local timer)', 1000);
+  try {
+    const r = await api(EP.run, {method:'POST', body: JSON.stringify({case_id: caseId})}, 30000);
+    const ov = render(r && typeof r === 'object' ? r : {});
+    if (terminal(r || {}) || ov === 'completed') { stopPoll(); $('#elapsed').textContent = 'Finished'; setMsg('<span class="text-forest font-medium">Analysis complete.</span> Clinician review is required.'); return; }
+    $('#stage').dataset.run = '1'; setMsg('Analysis submitted. Watching the backend for results…'); poll = setTimeout(pollOnce, POLL_MS);
+  } catch (e) { stopPoll(); $('#stage').dataset.run = '0'; setMsg(`<span class="text-warn font-medium">Could not start the analysis.</span> ${esc(e.message)}`); }
+});
+$('#stopBtn').addEventListener('click', () => { stopPoll(); $('#stage').dataset.run = '0'; setMsg('Stopped watching. The analysis may still be running on the backend.'); });
+$('#caseSel').addEventListener('change', e => selectCase(e.target.value));
+loadCases();
+</script>
+</body>
+</html>
