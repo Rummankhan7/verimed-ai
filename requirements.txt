@@ -1,0 +1,4 @@
+-r requirements-core.txt
+# CrewAI (Crews + Flows). Heavy install; if it fails on your machine, use requirements-core.txt:
+# the app then runs the same agents through the direct Ollama client and says so in the UI.
+crewai>=0.100
