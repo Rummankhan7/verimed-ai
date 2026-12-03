@@ -138,7 +138,7 @@ python -m pytest -q
 * Models are small (4B): expect uneven agent output; schema validation, a retry, and explicit "failed" states handle bad output but cannot improve its quality.
 * Single-user, local prototype: no authentication beyond an optional API key.
 
-## 11. Project layout
+## 11. Project layout:
 
 ```
 frontend/            index.html, assets/js/{api,app,case,deliberation,report,treatment,verification,audit}.js, assets/css/app.css
