@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Clinical Case — VeriMed-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#142B3A',forest:'#138B65',emerald:'#20B879',mint:'#E9F8F0',pale:'#F0FBF5',off:'#FCFEFD',cyan:'#55BFC1',clinical:'#477EBB',lav:'#8B75C7',warn:'#D95757'},
+fontFamily:{head:['Manrope','sans-serif'],body:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<style>
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.fld{width:100%;border:1px solid rgba(20,43,58,.15);background:#FCFEFD;border-radius:12px;padding:10px 14px;font-size:14px}.fld:focus{outline:none;box-shadow:0 0 0 2px rgba(32,184,121,.45)}.fld.err{border-color:#D95757;background:#FFF0EF}.fl{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px}.chip{display:inline-flex;align-items:center;gap:6px;background:#E9F8F0;color:#138B65;border-radius:999px;padding:4px 6px 4px 12px;font-size:13px}.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.flow{stroke-dasharray:4 6;animation:flow 1.4s linear infinite}
+.grid-bg{background-image:radial-gradient(rgba(20,43,58,.08) 1px,transparent 1px);background-size:18px 18px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>try{if(localStorage.getItem("vm-sb")==="1")document.documentElement.classList.add("collapsed")}catch(e){}document.documentElement.classList.add("preload")</script>
+</head>
+<body class="min-h-screen">
+
+<!-- SIDEBAR -->
+<aside id="sb" aria-label="Primary navigation">
+ <a href="index.html" class="sb-brand" aria-label="VeriMed-AI home">
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none"><g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g><circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/></svg>
+  <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
+ </a>
+ <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
+  <a class="sb-item" href="dashboard.html" data-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+  <div class="sb-sep" role="presentation"></div>
+  <a class="sb-item" href="new-case.html" data-label="New Clinical Case" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+  <a class="sb-item" href="diagnostic.html" data-label="Diagnostic Deliberation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+  <a class="sb-item" href="reports.html" data-label="Diagnostic Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+  <a class="sb-item" href="treatment.html" data-label="Treatment Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+  <a class="sb-item" href="verification.html" data-label="Formal Verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+  <a class="sb-item" href="audit.html" data-label="Audit History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
+ </nav>
+ <div class="border-t border-navy/10 py-3">
+  <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Expand sidebar">
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="sb-label">Collapse</span></button>
+ </div>
+</aside>
+<div id="scrim"></div>
+<div id="shell">
+<header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
+ <div class="px-5 h-[68px] flex items-center gap-3">
+  <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+  <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
+  <div class="ml-auto flex items-center gap-2">
+   <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+   <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navModel"></i><span id="navModelTxt">Model…</span></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-[1200px] mx-auto px-5 pb-16">
+ <section class="pt-10 pb-8 rise">
+  <p class="lbl text-forest mb-3">VeriMed / Case intake</p>
+  <h1 class="font-extrabold tracking-tight leading-[1.05] text-4xl md:text-5xl">New <span class="bg-gradient-to-r from-emerald via-cyan to-clinical bg-clip-text text-transparent">Clinical Case</span></h1>
+  <p class="mt-4 text-navy/65 max-w-2xl">Record the patient context and the initial working diagnosis. The specialist agents will challenge that diagnosis; configured organ-function inputs are used later by the medication verifier. Use synthetic or de-identified data only.</p>
+ </section>
+
+ <form id="caseForm" novalidate class="grid lg:grid-cols-3 gap-6 items-start">
+  <div class="lg:col-span-2 grid gap-6">
+
+   <fieldset class="card p-6" style="transform:none"><legend class="sr-only">Patient</legend>
+    <p class="lbl text-forest">01 · Patient</p>
+    <div class="grid sm:grid-cols-4 gap-4 mt-4">
+     <div class="sm:col-span-2"><label class="fl" for="pid">Patient / synthetic identifier *</label><input id="pid" name="patient_identifier" class="fld" maxlength="60" autocomplete="off" placeholder="e.g. SYN-0001"></div>
+     <div><label class="fl" for="age">Age (years) *</label><input id="age" name="age" type="number" min="0" max="120" step="1" class="fld"></div>
+     <div><label class="fl" for="sex">Sex *</label><select id="sex" name="sex" class="fld"><option value="">Select</option><option>Female</option><option>Male</option><option>Other / unspecified</option></select></div>
+     <div><label class="fl" for="wt">Weight (kg)</label><input id="wt" name="weight_kg" type="number" min="0.5" max="400" step="0.1" class="fld"></div>
+    </div>
+   </fieldset>
+
+   <fieldset class="card p-6" style="transform:none"><legend class="sr-only">Clinical presentation</legend>
+    <p class="lbl text-forest">02 · Presentation &amp; working diagnosis</p>
+    <div class="grid gap-4 mt-4">
+     <div><label class="fl" for="cc">Presenting complaint *</label><textarea id="cc" name="presenting_complaint" rows="3" class="fld" placeholder="Symptoms, onset, duration, severity"></textarea></div>
+     <div><label class="fl" for="hx">Relevant history &amp; examination findings</label><textarea id="hx" name="history" rows="4" class="fld"></textarea></div>
+     <div><label class="fl" for="dx">Initial working diagnosis *</label><input id="dx" name="working_diagnosis" class="fld" maxlength="200" placeholder="The diagnosis the agents will challenge"></div>
+    </div>
+   </fieldset>
+
+   <fieldset class="card p-6" style="transform:none"><legend class="sr-only">Vital signs</legend>
+    <p class="lbl text-forest">03 · Vital signs</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 mt-4">
+     <div><label class="fl" for="hr">HR (bpm)</label><input id="hr" data-v="heart_rate" type="number" min="0" max="300" class="fld"></div>
+     <div><label class="fl" for="sys">BP sys</label><input id="sys" data-v="bp_systolic" type="number" min="0" max="350" class="fld"></div>
+     <div><label class="fl" for="dia">BP dia</label><input id="dia" data-v="bp_diastolic" type="number" min="0" max="250" class="fld"></div>
+     <div><label class="fl" for="rr">RR (/min)</label><input id="rr" data-v="respiratory_rate" type="number" min="0" max="100" class="fld"></div>
+     <div><label class="fl" for="tp">Temp (°C)</label><input id="tp" data-v="temperature_c" type="number" min="25" max="45" step="0.1" class="fld"></div>
+     <div><label class="fl" for="sp">SpO₂ (%)</label><input id="sp" data-v="spo2" type="number" min="0" max="100" class="fld"></div>
+    </div>
+   </fieldset>
+
+   <fieldset class="card p-6" style="transform:none"><legend class="sr-only">Laboratory results</legend>
+    <div class="flex items-center justify-between"><p class="lbl text-forest">04 · Laboratory &amp; investigation results</p>
+     <button type="button" id="addLab" class="text-sm font-semibold text-forest hover:underline">+ Add result</button></div>
+    <div id="labs" class="grid gap-3 mt-4"></div>
+    <p id="labsEmpty" class="text-sm text-navy/50 mt-4">No results added. Add only values that were actually measured.</p>
+   </fieldset>
+
+   <fieldset class="card p-6" style="transform:none"><legend class="sr-only">Medications, allergies, comorbidities</legend>
+    <p class="lbl text-forest">05 · Medications, allergies &amp; comorbidities</p>
+    <div class="grid gap-5 mt-4" id="chipGroups"></div>
+   </fieldset>
+
+   <fieldset class="card p-6" style="transform:none"><legend class="sr-only">Verification inputs</legend>
+    <p class="lbl text-forest">06 · Constraint inputs for medication verification</p>
+    <p class="text-sm text-navy/55 mt-1">Optional. Leave blank if unknown — unknown values are sent as missing, never assumed.</p>
+    <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+     <div><label class="fl" for="egfr">eGFR (mL/min/1.73m²)</label><input id="egfr" data-c="egfr" type="number" min="0" max="200" class="fld"></div>
+     <div><label class="fl" for="qtc">QTc (ms)</label><input id="qtc" data-c="qtc_ms" type="number" min="200" max="800" class="fld"></div>
+     <div><label class="fl" for="hep">Hepatic function</label><select id="hep" data-c="hepatic_function" class="fld"><option value="">Unknown</option><option value="normal">Normal</option><option value="mild_impairment">Mild impairment</option><option value="moderate_impairment">Moderate impairment</option><option value="severe_impairment">Severe impairment</option></select></div>
+     <div><label class="fl" for="preg">Pregnancy status</label><select id="preg" data-c="pregnancy_status" class="fld"><option value="">Unknown / not applicable</option><option value="not_pregnant">Not pregnant</option><option value="pregnant">Pregnant</option></select></div>
+    </div>
+   </fieldset>
+  </div>
+
+  <aside class="lg:sticky lg:top-24 grid gap-4">
+   <div class="card p-6" style="transform:none">
+    <p class="lbl text-forest">Review &amp; submit</p>
+    <ul id="checklist" class="mt-4 grid gap-2.5 text-sm"></ul>
+    <p id="formMsg" class="mt-4 text-sm min-h-[20px]" role="status" aria-live="polite"></p>
+    <div class="mt-3 grid gap-2.5">
+     <button type="submit" data-go="0" class="btn bg-navy text-white font-semibold rounded-full px-5 py-3 hover:shadow-lg disabled:opacity-50">Save Clinical Case</button>
+     <button type="submit" data-go="1" class="btn bg-forest text-white font-semibold rounded-full px-5 py-3 hover:shadow-lg disabled:opacity-50">Save &amp; Start Diagnostic Analysis →</button>
+     <button type="button" id="resetBtn" class="btn border border-navy/20 bg-off font-semibold rounded-full px-5 py-3 hover:bg-mint">Clear form</button>
+     <a href="dashboard.html" class="text-center text-sm text-navy/60 hover:underline mt-1">Back to dashboard</a>
+    </div>
+   </div>
+   <p class="text-xs text-navy/55 leading-relaxed px-1">Do not enter real patient identifiers. The agents challenge the working diagnosis; they do not replace clinician assessment.</p>
+  </aside>
+ </form>
+</main>
+
+<footer class="border-t border-navy/10 bg-off/70">
+ <p class="px-5 py-6 text-xs text-navy/55 leading-relaxed">VeriMed-AI is an experimental clinical decision-support research prototype. It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems. All findings and medication proposals require qualified clinician review. Formal verification evaluates only explicitly encoded constraints and does not establish clinical safety.</p>
+</footer>
+</div>
+
+<script>
+/* ===== CONFIG — adjust to match your FastAPI routes ===== */
+const API_BASE = 'http://127.0.0.1:8000';
+const EP = {
+  health:        '/health',               // expected: {status, components:{backend,model,mongodb,crewai,z3}}
+  cases:         '/api/cases',            // array or {items:[...]}
+  verifications: '/api/verifications',    // array or {items:[...]}
+  diagnostics:   '/api/diagnostics',      // array or {items:[...]}
+  demoCase:      '/api/cases/demo',       // POST — loads the synthetic demo case
+};
+const CASE_URL = id => `case.html?id=${encodeURIComponent(id)}`;
+const VER_URL  = id => `verification.html?id=${encodeURIComponent(id)}`;
+const DIAG_URL = id => `reports.html?case=${encodeURIComponent(id)}`;
+const REFRESH_MS = 15000;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = d => Array.isArray(d) ? d : (d?.items || d?.data || d?.results || []);
+const pick = (o, ...k) => { for (const x of k) if (o?.[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; return null; };
+const when = t => { if (!t) return '—'; const d = new Date(t); return isNaN(d) ? esc(t) : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); };
+
+async function api(path, opts = {}) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch(API_BASE + path, {...opts, signal: c.signal});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+const root=document.documentElement, navItems=[...document.querySelectorAll('.sb-item')];
+const isDesktop=()=>matchMedia('(min-width:1024px)').matches;
+function syncSb(){
+  const c=root.classList.contains('collapsed')&&isDesktop();
+  navItems.forEach(a=>c?a.setAttribute('title',a.dataset.label):a.removeAttribute('title'));
+  const t=$('#sbToggle'); t.setAttribute('aria-expanded',String(!c)); t.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar'); t.dataset.label=c?'Expand sidebar':'Collapse sidebar';
+  t.querySelector('.sb-label').textContent=c?'Expand':'Collapse';
+}
+$('#sbToggle').addEventListener('click',()=>{root.classList.toggle('collapsed');try{localStorage.setItem('vm-sb',root.classList.contains('collapsed')?'1':'0')}catch(e){}syncSb()});
+const closeDrawer=()=>root.classList.remove('sb-open');
+$('#menuBtn').addEventListener('click',()=>root.classList.add('sb-open'));
+$('#scrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+navItems.forEach(a=>a.addEventListener('click',closeDrawer));
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{closeDrawer();syncSb()});
+syncSb();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('preload')));
+
+EP.newCase = '/api/cases';   // POST — create case; response should include case_id / id
+const form=$('#caseForm');
+
+/* status pills */
+async function pills(){
+  let h=null,err=null; try{h=await api(EP.health)}catch(e){err=e}
+  const c=h?.components||h?.checks||{};
+  const ok=v=>v===true||/^(ok|up|healthy|operational|ready|connected|available)$/i.test(String(typeof v==='object'&&v?v.status:v));
+  const b=!err, m=!err&&ok(c.model);
+  $('#navBackend').className='dot '+(b?'ok':'bad'); $('#navBackendTxt').textContent='Backend '+(b?'operational':'unavailable');
+  $('#navModel').className='dot '+(err?'bad':(m?'ok':'')); $('#navModelTxt').textContent='Model '+(err?'unavailable':(m?'operational':'not confirmed'));
+}
+pills(); setInterval(pills,15000);
+
+/* chip inputs */
+const groups={medications:['Current medications','e.g. metformin 500 mg BD'],allergies:['Allergies','e.g. penicillin'],comorbidities:['Comorbidities','e.g. chronic kidney disease']};
+const chips={medications:[],allergies:[],comorbidities:[]};
+$('#chipGroups').innerHTML=Object.entries(groups).map(([k,[t,p]])=>`<div><label class="fl" for="in-${k}">${t}</label>
+ <div class="flex gap-2"><input id="in-${k}" class="fld" placeholder="${p}" maxlength="120"><button type="button" data-add="${k}" class="btn border border-navy/20 rounded-xl px-4 text-sm font-semibold hover:bg-mint">Add</button></div>
+ <div id="ch-${k}" class="flex flex-wrap gap-2 mt-2"></div></div>`).join('');
+function drawChips(k){ $('#ch-'+k).innerHTML=chips[k].map((v,i)=>`<span class="chip">${esc(v)}<button type="button" data-rm="${k}:${i}" class="w-5 h-5 rounded-full hover:bg-forest/15" aria-label="Remove ${esc(v)}">×</button></span>`).join(''); }
+function addChip(k){ const i=$('#in-'+k), v=i.value.trim(); if(v&&!chips[k].some(x=>x.toLowerCase()===v.toLowerCase())){chips[k].push(v);drawChips(k);} i.value=''; i.focus(); }
+form.addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]'); if(a) addChip(a.dataset.add);
+  const r=e.target.closest('[data-rm]'); if(r){const [k,i]=r.dataset.rm.split(':'); chips[k].splice(+i,1); drawChips(k);}
+  const l=e.target.closest('[data-rmlab]'); if(l){l.closest('[data-lab]').remove(); labState();}
+});
+form.addEventListener('keydown',e=>{ const k=e.target.id?.startsWith('in-')&&e.target.id.slice(3); if(k&&e.key==='Enter'){e.preventDefault();addChip(k);} });
+
+/* lab rows */
+function labState(){ $('#labsEmpty').classList.toggle('hidden',$('#labs').children.length>0); }
+$('#addLab').addEventListener('click',()=>{
+  const r=document.createElement('div'); r.dataset.lab=''; r.className='grid grid-cols-12 gap-2 items-center';
+  r.innerHTML=`<input class="fld col-span-6 sm:col-span-5" data-f="name" placeholder="Test (e.g. Troponin I)" aria-label="Test name">
+   <input class="fld col-span-3 sm:col-span-3" data-f="value" placeholder="Value" aria-label="Value">
+   <input class="fld col-span-3 sm:col-span-3" data-f="unit" placeholder="Unit" aria-label="Unit">
+   <button type="button" data-rmlab class="col-span-12 sm:col-span-1 text-navy/50 hover:text-warn text-sm" aria-label="Remove result">✕</button>`;
+  $('#labs').appendChild(r); labState(); r.querySelector('input').focus();
+});
+
+/* checklist + validation */
+const req=[['pid','Patient identifier'],['age','Age'],['sex','Sex'],['cc','Presenting complaint'],['dx','Working diagnosis']];
+const val=id=>$('#'+id).value.trim();
+function ageOk(){const a=val('age');return a!==''&&+a>=0&&+a<=120&&Number.isFinite(+a)}
+function isOk(id){return id==='age'?ageOk():val(id)!==''}
+function renderChecklist(){
+  $('#checklist').innerHTML=req.map(([id,n])=>`<li class="flex items-center gap-2.5 ${isOk(id)?'text-forest':'text-navy/55'}"><i class="dot ${isOk(id)?'ok':''}" style="animation:none"></i>${n}</li>`).join('');
+}
+form.addEventListener('input',e=>{ e.target.classList?.remove('err'); renderChecklist(); });
+renderChecklist();
+
+function rangeErrors(){
+  const bad=[]; form.querySelectorAll('input[type=number]').forEach(i=>{ if(i.value===''){return;} const v=+i.value; if(i.min!==''&&v<+i.min||i.max!==''&&v>+i.max||!Number.isFinite(v)) bad.push(i); });
+  return bad;
+}
+function build(){
+  const o={patient_identifier:val('pid'),age:+val('age'),sex:val('sex'),presenting_complaint:val('cc'),working_diagnosis:val('dx')};
+  if(val('wt')) o.weight_kg=+val('wt'); if(val('hx')) o.history=val('hx');
+  const vit={}; form.querySelectorAll('[data-v]').forEach(i=>{ if(i.value!=='') vit[i.dataset.v]=+i.value; }); if(Object.keys(vit).length) o.vitals=vit;
+  const labs=[...document.querySelectorAll('[data-lab]')].map(r=>{const g=f=>r.querySelector(`[data-f=${f}]`).value.trim(); return {name:g('name'),value:g('value'),unit:g('unit')}}).filter(l=>l.name&&l.value);
+  if(labs.length) o.labs=labs;
+  Object.entries(chips).forEach(([k,v])=>{ if(v.length) o[k]=[...v]; });
+  const con={}; form.querySelectorAll('[data-c]').forEach(i=>{ if(i.value!=='') con[i.dataset.c]=i.tagName==='SELECT'?i.value:+i.value; }); if(Object.keys(con).length) o.constraints=con;
+  return o;
+}
+let go=0;
+form.querySelectorAll('button[type=submit]').forEach(b=>b.addEventListener('click',()=>go=+b.dataset.go));
+form.addEventListener('submit',async e=>{
+  e.preventDefault(); const msg=$('#formMsg');
+  const missing=req.filter(([id])=>!isOk(id)); const bad=rangeErrors();
+  form.querySelectorAll('.err').forEach(x=>x.classList.remove('err'));
+  missing.forEach(([id])=>$('#'+id).classList.add('err')); bad.forEach(i=>i.classList.add('err'));
+  if(missing.length||bad.length){
+    msg.className='mt-4 text-sm text-warn font-medium';
+    msg.textContent=missing.length?`Please complete: ${missing.map(m=>m[1]).join(', ')}.`:'Some values are outside the allowed range.';
+    (form.querySelector('.err')).focus(); return;
+  }
+  const btns=form.querySelectorAll('button[type=submit]'); btns.forEach(b=>b.disabled=true);
+  msg.className='mt-4 text-sm text-navy/60'; msg.textContent='Saving case…';
+  try{
+    const r=await api(EP.newCase,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(build())});
+    const id=pick(r,'case_id','id','_id');
+    msg.className='mt-4 text-sm text-forest font-medium';
+    if(go&&id){ msg.textContent='Case saved. Opening diagnostic analysis…'; location.href=DIAG_START(id); return; }
+    msg.innerHTML='Case saved.'+(id?` <a class="underline" href="${CASE_URL(id)}">Open case →</a> · <a class="underline" href="dashboard.html">Dashboard</a>`:' <a class="underline" href="dashboard.html">Back to dashboard</a>');
+  }catch(err){ msg.className='mt-4 text-sm text-warn font-medium'; msg.textContent='Could not save the case: '+err.message+'. Your entries are still in the form.'; }
+  finally{ btns.forEach(b=>b.disabled=false); }
+});
+const DIAG_START=id=>`diagnostic.html?case=${encodeURIComponent(id)}`;
+$('#resetBtn').addEventListener('click',()=>{ if(!confirm('Clear all entered data?')) return; form.reset(); Object.keys(chips).forEach(k=>{chips[k]=[];drawChips(k)}); $('#labs').innerHTML=''; labState(); form.querySelectorAll('.err').forEach(x=>x.classList.remove('err')); $('#formMsg').textContent=''; renderChecklist(); });
+</script>
+</body>
+</html>

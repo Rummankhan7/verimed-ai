@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic Reports — VeriMed-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#142B3A',forest:'#138B65',emerald:'#20B879',mint:'#E9F8F0',pale:'#F0FBF5',off:'#FCFEFD',cyan:'#55BFC1',clinical:'#477EBB',lav:'#8B75C7',warn:'#D95757'},
+fontFamily:{head:['Manrope','sans-serif'],body:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<style>
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.flow{stroke-dasharray:4 6;animation:flow 1.4s linear infinite}
+.grid-bg{background-image:radial-gradient(rgba(20,43,58,.08) 1px,transparent 1px);background-size:18px 18px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.li{position:relative;padding-left:14px;font-size:13px;line-height:1.5;color:rgba(20,43,58,.78)}.li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--c,#20B879)}
+.sk{background:linear-gradient(90deg,#e9f0ee,#f6faf8,#e9f0ee);background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:8px}@keyframes sk{to{background-position:-200% 0}}
+.rc{display:block;width:100%;text-align:left;cursor:pointer}.rc[aria-current=true]{border-color:#20B879;box-shadow:0 0 0 3px rgba(32,184,121,.15)}
+@media print{#sb,#scrim,header,#listCol,.noprint,footer{display:none!important}#shell{margin-left:0!important}body{background:#fff}.card{box-shadow:none!important;break-inside:avoid}}
+</style>
+<script>try{if(localStorage.getItem("vm-sb")==="1")document.documentElement.classList.add("collapsed")}catch(e){}document.documentElement.classList.add("preload")</script>
+</head>
+<body class="min-h-screen">
+
+<!-- SIDEBAR -->
+<aside id="sb" aria-label="Primary navigation">
+ <a href="index.html" class="sb-brand" aria-label="VeriMed-AI home">
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none"><g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g><circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/></svg>
+  <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
+ </a>
+ <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
+  <a class="sb-item" href="dashboard.html" data-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+  <div class="sb-sep" role="presentation"></div>
+  <a class="sb-item" href="new-case.html" data-label="New Clinical Case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+  <a class="sb-item" href="diagnostic.html" data-label="Diagnostic Deliberation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+  <a class="sb-item" href="reports.html" data-label="Diagnostic Reports" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+  <a class="sb-item" href="treatment.html" data-label="Treatment Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+  <a class="sb-item" href="verification.html" data-label="Formal Verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+  <a class="sb-item" href="audit.html" data-label="Audit History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
+ </nav>
+ <div class="border-t border-navy/10 py-3">
+  <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Expand sidebar">
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="sb-label">Collapse</span></button>
+ </div>
+</aside>
+<div id="scrim"></div>
+<div id="shell">
+<header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
+ <div class="px-5 h-[68px] flex items-center gap-3">
+  <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+  <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
+  <div class="ml-auto flex items-center gap-2">
+   <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+   <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navModel"></i><span id="navModelTxt">Model…</span></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-5 pb-16">
+<section class="pt-12 pb-8 rise">
+ <p class="lbl text-forest mb-4">Evidence synthesis · Clinician review</p>
+ <h1 class="font-extrabold tracking-tight leading-[1.02] text-5xl md:text-6xl">Diagnostic <span class="bg-gradient-to-r from-emerald via-cyan to-clinical bg-clip-text text-transparent">Reports</span>.</h1>
+ <p class="mt-5 text-lg text-navy/65 max-w-2xl">Review what the three specialist agents challenged, what remains unresolved, and record your clinical decision.</p>
+</section>
+
+<section class="grid xl:grid-cols-[390px_1fr] gap-6 items-start">
+ <aside id="listCol" class="xl:sticky xl:top-24" aria-label="Report list">
+  <div class="flex flex-col gap-2">
+   <label class="sr-only" for="q">Search reports</label>
+   <input id="q" type="search" placeholder="Search by case or diagnosis" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald/50">
+   <div class="grid grid-cols-2 gap-2">
+    <label class="sr-only" for="fs">Report status</label>
+    <select id="fs" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm"><option value="">All statuses</option></select>
+    <label class="sr-only" for="fu">Urgency</label>
+    <select id="fu" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm"><option value="">All urgency</option><option>Critical Concern</option><option>High Concern</option><option>Moderate Concern</option><option>Low Concern</option><option>Insufficient Information</option></select>
+   </div></div>
+  <div id="list" class="mt-4 grid gap-3 xl:max-h-[calc(100vh-260px)] xl:overflow-y-auto xl:pr-1"></div>
+  <div id="listState" class="card p-8 text-center text-navy/60 mt-3" style="transform:none" role="status"><div class="sk h-4 w-2/3 mx-auto"></div></div>
+ </aside>
+
+ <div id="detail" aria-live="polite">
+  <div class="card p-12 text-center text-navy/55" style="transform:none"><p class="font-semibold text-navy/70">Select a report</p><p class="text-sm mt-1">Choose a diagnostic report from the list to read the full synthesis.</p></div>
+ </div>
+</section>
+</main>
+<footer class="border-t border-navy/10 bg-off/70">
+ <p class="max-w-[1400px] mx-auto px-5 py-6 text-xs text-navy/55 leading-relaxed">VeriMed-AI is an experimental clinical decision-support research prototype. It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems. All findings and medication proposals require qualified clinician review. Formal verification evaluates only explicitly encoded constraints and does not establish clinical safety.</p>
+</footer>
+
+</div>
+
+<script>
+/* ===== CONFIG — adjust to match your FastAPI routes ===== */
+const API_BASE = 'http://127.0.0.1:8000';
+const EP = {
+  health: '/health',
+  list:   '/api/diagnostics',                                        // array or {items:[...]}
+  detail: id => `/api/diagnostics/${encodeURIComponent(id)}`,        // full report for a case
+  review: id => `/api/diagnostics/${encodeURIComponent(id)}/review`, // POST {decision, notes}
+};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = d => Array.isArray(d) ? d : (d?.items || d?.data || d?.results || []);
+const pick = (o, ...k) => { for (const x of k) if (o?.[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; return null; };
+const when = t => { if (!t) return '—'; const d = new Date(t); return isNaN(d) ? esc(t) : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); };
+async function api(path, opts = {}, ms = 8000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(API_BASE + path, {headers:{'Content-Type':'application/json'}, ...opts, signal: c.signal});
+    if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; } return await r.json();
+  } finally { clearTimeout(t); }
+}
+const root=document.documentElement, navItems=[...document.querySelectorAll('.sb-item')];
+const isDesktop=()=>matchMedia('(min-width:1024px)').matches;
+function syncSb(){
+  const c=root.classList.contains('collapsed')&&isDesktop();
+  navItems.forEach(a=>c?a.setAttribute('title',a.dataset.label):a.removeAttribute('title'));
+  const t=$('#sbToggle'); t.setAttribute('aria-expanded',String(!c)); t.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar'); t.dataset.label=c?'Expand sidebar':'Collapse sidebar';
+  t.querySelector('.sb-label').textContent=c?'Expand':'Collapse';
+}
+$('#sbToggle').addEventListener('click',()=>{root.classList.toggle('collapsed');try{localStorage.setItem('vm-sb',root.classList.contains('collapsed')?'1':'0')}catch(e){}syncSb()});
+const closeDrawer=()=>root.classList.remove('sb-open');
+$('#menuBtn').addEventListener('click',()=>root.classList.add('sb-open'));
+$('#scrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+navItems.forEach(a=>a.addEventListener('click',closeDrawer));
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{closeDrawer();syncSb()});
+syncSb();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('preload')));
+
+const txt = o => typeof o === 'string' ? o : (pick(o,'diagnosis','name','finding','test','title','text','description','statement') || JSON.stringify(o));
+const items = v => v == null ? [] : (Array.isArray(v) ? v : [v]).map(txt);
+const ul = a => a.length ? a.map(x => `<li class="li">${esc(x)}</li>`).join('') : '<li class="text-navy/40 text-xs">None reported</li>';
+const urgCls = {'Critical Concern':'bg-warn/10 text-warn','High Concern':'bg-warn/10 text-warn','Moderate Concern':'bg-clinical/10 text-clinical','Low Concern':'bg-mint text-forest','Insufficient Information':'bg-navy/5 text-navy/60'};
+const statusCls = {'Completed':'bg-mint text-forest','In Progress':'bg-clinical/10 text-clinical','Review Required':'bg-lav/15 text-lav','Failed':'bg-warn/10 text-warn','Not Started':'bg-navy/5 text-navy/60'};
+const badge = (t, m) => t ? `<span class="badge ${m[t] || 'bg-navy/5 text-navy/60'}">${esc(t)}</span>` : '';
+const stKey = v => { const s = String(v ?? '').toLowerCase(); return /complete|done|success|review/.test(s) ? 'completed' : /fail|error/.test(s) ? 'failed' : /run|progress|active|pending/.test(s) ? 'running' : 'idle'; };
+const stLbl = {idle:'Not run', running:'Running', completed:'Completed', failed:'Failed'};
+const stCls = {idle:'bg-navy/5 text-navy/60', running:'bg-clinical/10 text-clinical', completed:'bg-mint text-forest', failed:'bg-warn/10 text-warn'};
+const AGENTS = [['Cardiology Skeptic',/cardio/i,'clinical','#477EBB'],['Toxicology / Metabolic Skeptic',/tox|metab/i,'cyan','#55BFC1'],['Infectious Disease Skeptic',/infect/i,'lav','#8B75C7']];
+
+let ROWS = [], REP = null, curId = new URLSearchParams(location.search).get('case') || new URLSearchParams(location.search).get('id') || '';
+const rid = d => pick(d,'case_id','id','_id');
+const rst = d => pick(d,'report_status','status','diagnostic_status');
+
+/* header health chips (real /health only) */
+(async () => {
+  const ok = v => /^(ok|up|healthy|operational|ready|connected|available|true)$/i.test(String(v));
+  const dot = (i, t, s, l) => { $(i).className = 'dot ' + (s === true ? 'ok' : s === false ? 'bad' : ''); $(t).textContent = l; };
+  try { const h = await api(EP.health), c = h?.components || h || {}, m = typeof c.model === 'object' && c.model ? (c.model.status ?? c.model.ok) : c.model;
+    dot('#navBackend','#navBackendTxt', true, 'Backend operational');
+    dot('#navModel','#navModelTxt', m === undefined ? null : ok(m), 'Model ' + (m === undefined ? 'unknown' : ok(m) ? 'operational' : 'unavailable'));
+  } catch (e) { dot('#navBackend','#navBackendTxt', false, 'Backend unavailable'); dot('#navModel','#navModelTxt', false, 'Model unavailable'); }
+})();
+
+/* ---------- list ---------- */
+function renderList() {
+  const q = $('#q').value.trim().toLowerCase(), fs = $('#fs').value, fu = $('#fu').value;
+  const rows = ROWS.filter(d => (!fs || rst(d) === fs) && (!fu || pick(d,'urgency') === fu) && (!q || [rid(d), pick(d,'working_diagnosis','diagnosis')].some(v => String(v || '').toLowerCase().includes(q))));
+  $('#list').innerHTML = rows.map(d => { const id = rid(d); return `<button type="button" class="card rc p-4" data-id="${esc(id)}" aria-current="${id === curId}">
+    <div class="flex justify-between gap-2"><span class="font-mono text-xs">${esc(id)}</span>${badge(pick(d,'urgency'), urgCls)}</div>
+    <p class="font-semibold mt-1.5">${esc(pick(d,'working_diagnosis','diagnosis')) || '—'}</p>
+    <p class="text-xs text-navy/55 mt-1.5 flex flex-wrap gap-x-2">${rst(d) ? `<span>${esc(rst(d))}</span>` : ''}<span>${esc(pick(d,'review_state','review_status') || 'Review: —')}</span><span>${when(pick(d,'timestamp','updated_at','created_at'))}</span></p></button>`; }).join('');
+  const s = $('#listState'); s.classList.toggle('hidden', rows.length > 0);
+  if (!rows.length) s.textContent = ROWS.length ? 'No reports match your filters.' : 'No diagnostic reports yet. Run an analysis from Diagnostic Deliberation.';
+}
+['q','fs','fu'].forEach(i => $('#'+i).addEventListener('input', renderList));
+$('#list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openReport(b.dataset.id, true); });
+async function loadList() {
+  try { ROWS = list(await api(EP.list));
+    const sts = [...new Set(ROWS.map(rst).filter(Boolean))]; $('#fs').innerHTML = '<option value="">All statuses</option>' + sts.map(s => `<option>${esc(s)}</option>`).join('');
+    renderList();
+  } catch (e) { $('#list').innerHTML = ''; const s = $('#listState'); s.classList.remove('hidden'); s.innerHTML = `<span class="text-warn font-medium">Could not load reports.</span><br>${esc(e.message)}. Is the backend running at ${esc(API_BASE)}?`; }
+  if (curId) openReport(curId, false);
+}
+
+/* ---------- detail ---------- */
+function agentOf(d, re) {
+  const raw = pick(d,'agents','agent_results','specialists','specialist_results');
+  if (raw && !Array.isArray(raw)) { const e = Object.entries(raw).find(([n]) => re.test(n)); return e ? (typeof e[1] === 'object' ? e[1] : {status: e[1]}) : null; }
+  return Array.isArray(raw) ? raw.find(a => re.test(String(pick(a,'agent','name','specialist','role') || ''))) || null : null;
+}
+const sect = (t, v, c) => `<div style="--c:${c}"><p class="lbl text-navy/45 mb-2">${t}</p><ul class="grid gap-1.5">${ul(v)}</ul></div>`;
+function renderDetail(d) {
+  const S = pick(d,'synthesis','final_synthesis','report','final_report') || d, id = rid(d) || curId;
+  const done = [].concat(pick(d,'completed_agents') || []).map(String), fail = [].concat(pick(d,'failed_agents') || []).map(String);
+  const dx = pick(S,'working_diagnosis','diagnosis') || pick(d,'working_diagnosis','diagnosis'), urg = pick(S,'urgency','urgency_classification') || pick(d,'urgency');
+  const review = pick(d,'review_state','review_status'), notes = pick(d,'review_notes','clinician_notes');
+  const agents = AGENTS.map(([n, re, col, hex]) => {
+    const a = agentOf(d, re); let s = a ? stKey(pick(a,'status','state')) : 'idle';
+    if (a && s === 'idle' && Object.keys(a).length > 1) s = 'completed'; if (done.some(x => re.test(x))) s = 'completed'; if (fail.some(x => re.test(x))) s = 'failed';
+    const sum = a && pick(a,'summary','assessment','challenge','rationale','reasoning');
+    const blocks = a ? [['Challenge', sum ? [sum] : []], ['Contradictory evidence', items(pick(a,'contradictory_evidence','contradictions'))], ['Dangerous alternatives', items(pick(a,'dangerous_alternatives','alternative_diagnoses','alternatives'))], ['Missing information', items(pick(a,'missing_information','missing_evidence'))], ['Suggested tests', items(pick(a,'recommended_tests','suggested_tests','tests'))]].filter(x => x[1].length) : [];
+    return `<article class="card p-5" style="transform:none"><div class="flex items-center justify-between gap-2"><span class="lbl text-${col}">${n}</span><span class="badge ${stCls[s]}">${stLbl[s]}</span></div>
+     <div class="mt-4 grid gap-4" style="--c:${hex}">${blocks.length ? blocks.map(([t, v]) => `<div><p class="lbl text-navy/45 mb-1.5">${t}</p><ul class="grid gap-1.5">${ul(v)}</ul></div>`).join('') : '<p class="text-navy/50 text-sm">No findings returned for this agent.</p>'}</div></article>`; }).join('');
+  $('#detail').innerHTML = `
+  <div class="card p-6" style="transform:none" id="rep">
+   <div class="flex flex-wrap items-start justify-between gap-4">
+    <div><p class="lbl text-forest">Diagnostic report · <span class="font-mono normal-case tracking-normal">${esc(id)}</span></p>
+     <h2 class="text-3xl font-extrabold mt-2 leading-tight">${esc(dx) || 'Working diagnosis not reported'}</h2>
+     <p class="text-sm text-navy/55 mt-2">${when(pick(d,'timestamp','updated_at','created_at'))}</p></div>
+    <div class="flex flex-wrap gap-2 items-center">${badge(urg, urgCls)}${badge(rst(d), statusCls)}${review ? `<span class="badge bg-lav/15 text-lav">${esc(review)}</span>` : ''}</div></div>
+   <div class="mt-6 grid sm:grid-cols-2 xl:grid-cols-4 gap-5 border-t border-navy/10 pt-6">
+    ${sect('Observed facts', items(pick(S,'observed_facts','facts')), '#20B879')}${sect('Clinical inferences', items(pick(S,'clinical_inferences','inferences')), '#477EBB')}
+    ${sect('Missing information', items(pick(S,'missing_information')), '#8B75C7')}${sect('Unresolved questions', items(pick(S,'unresolved_questions','open_questions')), '#55BFC1')}</div>
+   ${notes ? `<div class="mt-6 rounded-xl bg-mint/60 border border-emerald/20 p-4 text-sm"><p class="lbl text-forest mb-1">Clinician notes</p>${esc(notes)}</div>` : ''}
+   <div class="noprint mt-7 flex flex-wrap gap-2.5 border-t border-navy/10 pt-5">
+    <button id="bPrint" type="button" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Print / Save PDF</button>
+    <button id="bJson" type="button" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Download JSON</button>
+    <button id="bLink" type="button" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Copy link</button>
+    <a href="diagnostic.html?id=${encodeURIComponent(id)}" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Re-run analysis</a>
+    <a href="treatment.html?case=${encodeURIComponent(id)}" class="btn bg-navy text-white rounded-full px-5 py-2.5 text-sm font-semibold hover:shadow-lg">Continue to Treatment Planning →</a></div></div>
+  <h3 class="lbl text-navy/50 mt-8 mb-3">Specialist agent findings</h3><div class="grid xl:grid-cols-3 gap-5">${agents}</div>
+  <form id="rf" class="card p-6 mt-8 noprint" style="transform:none"><p class="lbl text-forest">Clinician review</p><h3 class="text-xl font-extrabold mt-1">Record your decision</h3>
+   <div class="grid md:grid-cols-[260px_1fr] gap-4 mt-4"><div><label class="lbl text-navy/50" for="dec">Decision</label>
+    <select id="dec" required class="mt-2 w-full border border-navy/15 bg-off rounded-xl px-4 py-3 text-sm"><option value="">Select…</option><option>Reviewed — in agreement</option><option>Reviewed — in disagreement</option><option>Further information required</option></select></div>
+    <div><label class="lbl text-navy/50" for="nt">Clinical notes</label><textarea id="nt" rows="3" class="mt-2 w-full border border-navy/15 bg-off rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald/50"></textarea></div></div>
+   <div class="mt-4 flex flex-wrap items-center gap-4"><button class="btn bg-forest text-white font-semibold rounded-full px-6 py-3 hover:shadow-lg disabled:opacity-50" type="submit">Submit review</button><p id="rm" class="text-sm" role="status"></p></div></form>
+  <p class="text-xs text-navy/55 mt-4 leading-relaxed">Agent findings are decision support, not a diagnosis. Every finding requires qualified clinician review before any clinical action.</p>`;
+  $('#bPrint').onclick = () => print();
+  $('#bJson').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(REP, null, 2)], {type:'application/json'})); a.download = `diagnostic-report-${id}.json`; a.click(); URL.revokeObjectURL(a.href); };
+  $('#bLink').onclick = async e => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '?case=' + encodeURIComponent(id)); e.target.textContent = 'Link copied'; } catch { e.target.textContent = 'Copy failed'; } setTimeout(() => e.target.textContent = 'Copy link', 1800); };
+  $('#rf').addEventListener('submit', async ev => { ev.preventDefault(); const m = $('#rm'), b = ev.target.querySelector('button'); b.disabled = true; m.className = 'text-sm text-navy/60'; m.textContent = 'Submitting…';
+    try { await api(EP.review(id), {method:'POST', body: JSON.stringify({decision: $('#dec').value, notes: $('#nt').value})}); m.className = 'text-sm text-forest font-medium'; m.textContent = 'Review recorded.'; openReport(id, false); }
+    catch (e) { m.className = 'text-sm text-warn font-medium'; m.textContent = 'Could not record the review: ' + e.message; } finally { b.disabled = false; } });
+}
+async function openReport(id, scroll) {
+  curId = id; history.replaceState(null, '', '?case=' + encodeURIComponent(id)); renderList();
+  $('#detail').innerHTML = '<div class="card p-8" style="transform:none"><div class="sk h-6 w-1/2"></div><div class="sk h-4 w-full mt-5"></div><div class="sk h-4 w-5/6 mt-3"></div></div>';
+  try { REP = await api(EP.detail(id)); renderDetail(REP); if (scroll && innerWidth < 1280) $('#detail').scrollIntoView({behavior:'smooth', block:'start'}); }
+  catch (e) { $('#detail').innerHTML = `<div class="card p-10 text-center" style="transform:none"><p class="text-warn font-medium">${e.status === 404 ? 'No report found for this case.' : 'Could not load the report.'}</p><p class="text-sm text-navy/60 mt-1">${esc(e.message)}${e.status === 404 ? '. <a class="text-forest font-semibold hover:underline" href="diagnostic.html?id=' + encodeURIComponent(id) + '">Run a diagnostic analysis</a>' : ''}</p></div>`; }
+}
+loadList();
+</script>
+</body>
+</html>

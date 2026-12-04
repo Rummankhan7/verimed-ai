@@ -1,0 +1,48 @@
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.flow{stroke-dasharray:4 6;animation:flow 1.4s linear infinite}
+.grid-bg{background-image:radial-gradient(rgba(20,43,58,.08) 1px,transparent 1px);background-size:18px 18px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.nd{opacity:.3;transition:opacity .4s}
+.ag[data-s=running] .nd{opacity:1;animation:np 1.4s ease-in-out infinite}.ag[data-s=completed] .nd{opacity:1}.ag[data-s=failed] .nd{fill:#D95757!important;opacity:1}
+@keyframes np{50%{opacity:.45}}
+#stage:not([data-run="1"]) .flow{animation:none;opacity:.3}
+.li{position:relative;padding-left:14px;font-size:13px;line-height:1.5;color:rgba(20,43,58,.78)}.li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--c,#20B879)}
+.sk{background:linear-gradient(90deg,#e9f0ee,#f6faf8,#e9f0ee);background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:8px}@keyframes sk{to{background-position:-200% 0}}
+

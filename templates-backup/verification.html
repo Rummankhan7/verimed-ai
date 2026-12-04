@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formal Verification — VeriMed-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#142B3A',forest:'#138B65',emerald:'#20B879',mint:'#E9F8F0',pale:'#F0FBF5',off:'#FCFEFD',cyan:'#55BFC1',clinical:'#477EBB',lav:'#8B75C7',warn:'#D95757'},
+fontFamily:{head:['Manrope','sans-serif'],body:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<style>
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+.grid-bg{background-image:radial-gradient(rgba(20,43,58,.08) 1px,transparent 1px);background-size:18px 18px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.sk{background:linear-gradient(90deg,#e9f0ee,#f6faf8,#e9f0ee);background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:8px}@keyframes sk{to{background-position:-200% 0}}
+
+/* workflow strip */
+.wf-step{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;font:500 11px 'JetBrains Mono',monospace;white-space:nowrap;border:1px solid transparent;color:rgba(20,43,58,.42);letter-spacing:.02em}
+.wf-step.done{color:#138B65;background:#E9F8F0}
+.wf-step.current{color:#fff;background:#142B3A;font-weight:600}
+.wf-step .num{opacity:.55}
+.wf-arrow{color:rgba(20,43,58,.2);flex:none;font-size:11px;font-family:'JetBrains Mono',monospace}
+.wf-arrow.done{color:#20B879}
+
+/* result shell */
+.result-shell{border-radius:20px;border:1px solid rgba(20,43,58,.09);overflow:hidden;position:relative;background:#FCFEFD}
+.result-head{padding:22px 26px;border-bottom:1px solid rgba(20,43,58,.09)}
+.result-body{padding:22px 26px}
+
+/* status block */
+.status-block{padding:22px 24px;border-radius:16px;display:flex;align-items:center;gap:18px;position:relative;overflow:hidden}
+.status-block.sat{background:linear-gradient(135deg,#E9F8F0 0%,#F4FBF7 100%);border:1px solid rgba(32,184,121,.32)}
+.status-block.unsat{background:linear-gradient(135deg,#FFF0EF 0%,#FFF7F6 100%);border:1px solid rgba(217,87,87,.32)}
+.status-block.unknown{background:linear-gradient(135deg,#F1EDFA 0%,#F7F4FB 100%);border:1px solid rgba(139,117,199,.32)}
+.status-icon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none}
+.status-block.sat .status-icon{background:#20B879;color:#fff}
+.status-block.unsat .status-icon{background:#D95757;color:#fff}
+.status-block.unknown .status-icon{background:#8B75C7;color:#fff}
+.status-label{font-family:'Manrope',sans-serif;font-size:28px;font-weight:800;letter-spacing:-.015em;line-height:1}
+.status-block.sat .status-label{color:#138B65}
+.status-block.unsat .status-label{color:#D95757}
+.status-block.unknown .status-label{color:#8B75C7}
+
+/* constraints */
+.constraint-row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid rgba(20,43,58,.06)}
+.constraint-row:last-child{border-bottom:none}
+.constraint-dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
+.constraint-dot.pass{background:#20B879;box-shadow:0 0 0 3px rgba(32,184,121,.15)}
+.constraint-dot.fail{background:#D95757;box-shadow:0 0 0 3px rgba(217,87,87,.18)}
+.constraint-dot.unknown{background:#8B75C7;box-shadow:0 0 0 3px rgba(139,117,199,.18)}
+
+/* violations */
+.violation-item{padding:14px 16px;border-radius:12px;background:#FFF0EF;border:1px solid rgba(217,87,87,.22);border-left:3px solid #D95757}
+
+/* corrections */
+.correction-item{padding:14px 16px;border-radius:12px;background:#F4FBF7;border:1px solid rgba(32,184,121,.18);border-left:3px solid #20B879}
+
+/* pipeline steps */
+.pipeline-step{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(20,43,58,.03);font-size:12px;border:1px solid rgba(20,43,58,.05)}
+.pipeline-step .step-num{font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(20,43,58,.45);width:18px}
+
+/* meta list */
+.meta-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid rgba(20,43,58,.06)}
+.meta-row:last-child{border-bottom:none}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>try{if(localStorage.getItem("vm-sb")==="1")document.documentElement.classList.add("collapsed")}catch(e){}document.documentElement.classList.add("preload")</script>
+</head>
+<body class="min-h-screen">
+
+<!-- SIDEBAR -->
+<aside id="sb" aria-label="Primary navigation">
+ <a href="index.html" class="sb-brand" aria-label="VeriMed-AI home">
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none"><g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g><circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/></svg>
+  <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
+ </a>
+ <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
+  <a class="sb-item" href="dashboard.html" data-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+  <div class="sb-sep" role="presentation"></div>
+  <a class="sb-item" href="new-case.html" data-label="New Clinical Case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+  <a class="sb-item" href="diagnostic.html" data-label="Diagnostic Deliberation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+  <a class="sb-item" href="reports.html" data-label="Diagnostic Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+  <a class="sb-item" href="treatment.html" data-label="Treatment Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+  <a class="sb-item" href="verification.html" data-label="Formal Verification" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+  <a class="sb-item" href="audit.html" data-label="Audit History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
+ </nav>
+ <div class="border-t border-navy/10 py-3">
+  <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Expand sidebar">
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="sb-label">Collapse</span></button>
+ </div>
+</aside>
+<div id="scrim"></div>
+<div id="shell">
+<header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
+ <div class="px-5 h-[68px] flex items-center gap-3">
+  <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+  <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
+  <div class="ml-auto flex items-center gap-2">
+   <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+   <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navZ3"></i><span id="navZ3Txt">Z3…</span></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-5 pb-16">
+
+<!-- HERO -->
+<section class="pt-12 pb-8 rise">
+ <p class="lbl text-forest mb-4">Engine 02 · Neuro-Symbolic Verification · Stage 05</p>
+ <h1 class="font-extrabold tracking-tight leading-[1.02] text-5xl md:text-6xl">Formal <span class="bg-gradient-to-r from-emerald via-cyan to-clinical bg-clip-text text-transparent">Verification</span>.</h1>
+ <p class="mt-5 text-lg text-navy/65 max-w-2xl">AI-assisted medication candidates are independently evaluated against configured patient-specific rules using deterministic Python and Microsoft Z3. The result is eligibility for clinician review — <b class="text-navy">not</b> proof of safety.</p>
+</section>
+
+<!-- CASE SELECTOR -->
+<section class="card p-6 grid lg:grid-cols-[1fr_auto] gap-5 items-end rise" style="transform:none">
+ <div>
+  <label class="lbl text-navy/50" for="caseSel">Clinical case</label>
+  <select id="caseSel" class="mt-2 w-full border border-navy/15 bg-off rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald/50"><option value="">Loading cases…</option></select>
+  <div id="caseMeta" class="mt-3 text-sm text-navy/65 min-h-[20px]" role="status"></div>
+ </div>
+ <div class="flex flex-wrap gap-2">
+  <button id="runBtn" type="button" disabled class="btn bg-forest text-white font-semibold rounded-full px-6 py-3 hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">Run Formal Verification →</button>
+  <a id="lnkTrt" href="treatment.html" class="btn border border-navy/20 bg-off font-semibold rounded-full px-6 py-3 hover:bg-mint">Treatment Planning</a>
+  <a id="lnkDiag" href="diagnostic.html" class="btn border border-navy/20 bg-off font-semibold rounded-full px-6 py-3 hover:bg-mint">Diagnostic Deliberation</a>
+ </div>
+</section>
+<p id="runMsg" class="mt-3 text-sm min-h-[20px]" role="status" aria-live="polite"></p>
+
+<!-- WORKFLOW POSITION -->
+<section class="mt-6 card p-4 rise" style="transform:none" aria-label="Workflow position">
+ <div class="flex items-center gap-2 overflow-x-auto pb-1">
+  <span class="wf-step done"><span class="num">01</span> Context</span>
+  <span class="wf-arrow done">→</span>
+  <span class="wf-step done"><span class="num">02</span> Agents</span>
+  <span class="wf-arrow done">→</span>
+  <span class="wf-step done"><span class="num">03</span> Synthesis</span>
+  <span class="wf-arrow done">→</span>
+  <span class="wf-step done"><span class="num">04</span> Treatment</span>
+  <span class="wf-arrow done">→</span>
+  <span class="wf-step current"><span class="num">05</span> Z3 Verify</span>
+  <span class="wf-arrow">→</span>
+  <span class="wf-step"><span class="num">06</span> Clinician</span>
+ </div>
+</section>
+
+<!-- MAIN GRID -->
+<section class="mt-8 grid xl:grid-cols-3 gap-6">
+
+ <!-- LEFT COLUMN -->
+ <div class="xl:col-span-2 space-y-6 rise">
+
+  <!-- Candidate being verified -->
+  <article class="card p-5" style="transform:none" aria-labelledby="candH">
+   <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+     <p class="lbl text-forest">Candidate under evaluation</p>
+     <h2 id="candH" class="text-lg font-extrabold mt-1">No candidate</h2>
+     <p id="candMeta" class="text-xs text-navy/50 mt-1"></p>
+    </div>
+    <span id="candBadge" class="badge bg-navy/5 text-navy/60">—</span>
+   </div>
+   <div id="candBody" class="mt-3 text-sm text-navy/60">Select a case with a treatment candidate to verify.</div>
+  </article>
+
+  <!-- Verification result -->
+  <article class="result-shell rise" aria-labelledby="resH">
+   <div class="result-head">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+     <div>
+      <p class="lbl text-forest">Verification result</p>
+      <h2 id="resH" class="text-2xl font-extrabold mt-1">Not yet verified</h2>
+      <p id="resMeta" class="text-xs text-navy/50 mt-1.5"></p>
+     </div>
+     <span id="resBadge" class="badge bg-navy/5 text-navy/60">—</span>
+    </div>
+   </div>
+   <div class="result-body" id="resBody">
+    <p class="text-navy/55 text-sm">Run formal verification to evaluate the candidate against configured patient-specific constraints.</p>
+   </div>
+  </article>
+
+  <!-- Constraints -->
+  <article id="constraintsPanel" class="card p-5 hidden" style="transform:none" aria-labelledby="constH">
+   <div class="flex items-center justify-between gap-3 mb-2">
+    <p id="constH" class="lbl text-forest">Constraint evaluation</p>
+    <span id="constCount" class="lbl text-navy/45"></span>
+   </div>
+   <div id="constraintsBody"></div>
+  </article>
+
+  <!-- Corrections -->
+  <article id="correctionsPanel" class="card p-5 hidden" style="transform:none" aria-labelledby="corrH">
+   <div class="flex items-start justify-between gap-3">
+    <div>
+     <p id="corrH" class="lbl text-forest">Bounded correction workflow</p>
+     <h2 class="text-lg font-extrabold mt-1">Detected conflicts can be corrected — under bounded rules</h2>
+    </div>
+    <span class="badge bg-lav/15 text-lav">Re-validated</span>
+   </div>
+   <p class="text-xs text-navy/55 mt-2 leading-relaxed">Each correction must be revalidated by the same deterministic engine. Corrections remain subject to clinician review.</p>
+   <div id="correctionsBody" class="mt-4 grid gap-3"></div>
+   <div id="correctionActions" class="mt-4 flex flex-wrap gap-2 hidden">
+    <button id="correctBtn" type="button" class="btn bg-lav text-white font-semibold rounded-full px-5 py-2.5 text-sm hover:shadow-lg">Apply Bounded Correction →</button>
+    <button id="reverifyBtn" type="button" class="btn border border-navy/20 bg-off font-semibold rounded-full px-5 py-2.5 text-sm hover:bg-mint">Re-verify candidate</button>
+   </div>
+  </article>
+
+ </div>
+
+ <!-- RIGHT COLUMN -->
+ <div class="space-y-5 rise" style="animation-delay:.08s">
+
+  <!-- Z3 engine status -->
+  <article class="card p-5" style="transform:none">
+   <div class="flex items-center justify-between gap-2">
+    <p class="lbl text-forest">Z3 verification engine</p>
+    <i class="dot wait" id="z3Dot"></i>
+   </div>
+   <p id="z3Status" class="text-sm font-semibold mt-2">Checking…</p>
+   <div class="mt-3 grid gap-1">
+    <div class="meta-row"><span class="text-navy/55">Solver</span><span id="z3Ver" class="font-mono text-xs">—</span></div>
+    <div class="meta-row"><span class="text-navy/55">Deterministic</span><span class="font-mono text-xs text-forest">Yes · Python rules</span></div>
+    <div class="meta-row"><span class="text-navy/55">Independence</span><span class="font-mono text-xs">Independent of LLM</span></div>
+    <div class="meta-row"><span class="text-navy/55">Last check</span><span id="z3Check" class="font-mono text-xs">—</span></div>
+   </div>
+   <p class="text-[11px] text-navy/45 mt-3 leading-relaxed">Z3 evaluates only explicitly encoded constraints. It does not certify clinical safety.</p>
+  </article>
+
+  <!-- Deterministic pipeline -->
+  <article class="card p-5" style="transform:none" aria-labelledby="pipeH">
+   <p id="pipeH" class="lbl text-forest mb-3">Deterministic pipeline</p>
+   <div class="grid gap-2">
+    <div class="pipeline-step" data-step="normalize"><span class="step-num">01</span><span class="flex-1">Candidate normalization</span><i class="dot wait"></i></div>
+    <div class="pipeline-step" data-step="rules"><span class="step-num">02</span><span class="flex-1">Clinical rule evaluation</span><i class="dot wait"></i></div>
+    <div class="pipeline-step" data-step="z3"><span class="step-num">03</span><span class="flex-1">Z3 constraint solving</span><i class="dot wait"></i></div>
+    <div class="pipeline-step" data-step="report"><span class="step-num">04</span><span class="flex-1">Verification report</span><i class="dot wait"></i></div>
+   </div>
+   <p class="text-[11px] text-navy/45 mt-3 leading-relaxed">Steps execute in order. No step is inferred — each is reported by the backend or shown as pending.</p>
+  </article>
+
+  <!-- Safety semantics -->
+  <article class="card p-5" style="transform:none">
+   <p class="lbl text-navy/50 mb-3">Result semantics</p>
+   <div class="grid gap-3 text-xs">
+    <div class="flex items-start gap-2"><i class="dot ok mt-1"></i><div><b class="text-forest">SAT</b> — configured constraints passed · eligible for clinician review. <b>Not</b> proof of medication safety.</div></div>
+    <div class="flex items-start gap-2"><i class="dot bad mt-1"></i><div><b class="text-warn">UNSAT</b> — configured constraints violated · not eligible without correction and re-validation.</div></div>
+    <div class="flex items-start gap-2"><i class="dot wait mt-1"></i><div><b class="text-lav">UNKNOWN</b> — the solver could not determine a result · clinician review required.</div></div>
+   </div>
+   <p class="lbl text-navy/50 mt-5 mb-2">Clinician authority</p>
+   <p class="text-xs text-navy/65 leading-relaxed">AI proposes and challenges. Deterministic systems verify configured constraints. <b class="text-navy">Clinicians retain authority</b> over every medication decision.</p>
+  </article>
+
+ </div>
+</section>
+
+<!-- ACTIONS -->
+<section class="mt-10 flex flex-wrap gap-2.5" aria-label="Next steps">
+ <a id="lnkAud" href="audit.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">View Audit History</a>
+ <a id="lnkTrt2" href="treatment.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Back to Treatment Planning</a>
+ <a href="dashboard.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Dashboard</a>
+</section>
+
+<p class="text-xs text-navy/55 mt-6 leading-relaxed max-w-4xl">Medication candidates are AI-generated proposals. Formal verification evaluates only the constraints explicitly encoded against the configured patient context. <b>SAT does not establish clinical safety, efficacy, or appropriateness.</b> All findings and proposals require qualified clinician review.</p>
+
+</main>
+
+<footer class="border-t border-navy/10 bg-off/70">
+ <p class="max-w-[1400px] mx-auto px-5 py-6 text-xs text-navy/55 leading-relaxed">VeriMed-AI is an experimental clinical decision-support research prototype. It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems. All findings and medication proposals require qualified clinician review. Formal verification evaluates only explicitly encoded constraints and does not establish clinical safety.</p>
+</footer>
+</div>
+
+<script>
+/* ===== CONFIG — adjust to match your FastAPI routes ===== */
+const API_BASE = 'http://127.0.0.1:8000';
+const EP = {
+  health:        '/health',
+  cases:         '/api/cases',                                          // array or {items:[...]}
+  caseOne:       id => `/api/cases/${encodeURIComponent(id)}`,
+  treatment:     id => `/api/treatment/${encodeURIComponent(id)}`,      // existing candidate
+  verifications: '/api/verifications',                                  // list; filter client-side by case_id
+  verification:  id => `/api/verifications/${encodeURIComponent(id)}`,  // single
+  run:           '/api/verifications/run',                              // POST {case_id}
+  correct:       '/api/verifications/correct',                          // POST {case_id} — bounded correction
+};
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = d => Array.isArray(d) ? d : (d?.items || d?.data || d?.results || []);
+const pick = (o, ...k) => { for (const x of k) if (o?.[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; return null; };
+const txt = o => typeof o === 'string' ? o : (pick(o,'name','label','text','description','value','title','message') || JSON.stringify(o));
+const items = v => v == null ? [] : (Array.isArray(v) ? v : [v]).map(txt).filter(Boolean);
+const when = t => { if (!t) return '—'; const d = new Date(t); return isNaN(d) ? esc(t) : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); };
+async function api(path, opts = {}, ms = 15000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(API_BASE + path, {headers:{'Content-Type':'application/json'}, ...opts, signal:c.signal});
+    if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- sidebar ---------- */
+const root=document.documentElement, navItems=[...document.querySelectorAll('.sb-item')];
+const isDesktop=()=>matchMedia('(min-width:1024px)').matches;
+function syncSb(){
+  const c=root.classList.contains('collapsed')&&isDesktop();
+  navItems.forEach(a=>c?a.setAttribute('title',a.dataset.label):a.removeAttribute('title'));
+  const t=$('#sbToggle'); t.setAttribute('aria-expanded',String(!c)); t.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar'); t.dataset.label=c?'Expand sidebar':'Collapse sidebar';
+  t.querySelector('.sb-label').textContent=c?'Expand':'Collapse';
+}
+$('#sbToggle').addEventListener('click',()=>{root.classList.toggle('collapsed');try{localStorage.setItem('vm-sb',root.classList.contains('collapsed')?'1':'0')}catch(e){}syncSb()});
+const closeDrawer=()=>root.classList.remove('sb-open');
+$('#menuBtn').addEventListener('click',()=>root.classList.add('sb-open'));
+$('#scrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+navItems.forEach(a=>a.addEventListener('click',closeDrawer));
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{closeDrawer();syncSb()});
+syncSb();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('preload')));
+
+/* ---------- helpers ---------- */
+const setMsg = (t, cls = 'text-navy/60') => { const m = $('#runMsg'); m.className = 'mt-3 text-sm min-h-[20px] ' + cls; m.innerHTML = t; };
+const solverVal = v => String(pick(v,'solver_status','solver','result') || '').toUpperCase();
+const isFinal = v => ['SAT','UNSAT','UNKNOWN'].includes(solverVal(v));
+const statusMeta = {
+  SAT:     {label:'SATISFIED',   cls:'bg-mint text-forest',  block:'sat',    sub:'Configured formal constraints passed · eligible for clinician review · not proof of safety'},
+  UNSAT:   {label:'VIOLATED',    cls:'bg-warn/10 text-warn', block:'unsat',  sub:'Configured constraints were violated · not eligible without correction and re-validation'},
+  UNKNOWN: {label:'INCONCLUSIVE',cls:'bg-lav/15 text-lav',   block:'unknown',sub:'The solver could not determine a result · clinician review required'},
+};
+
+/* ---------- state ---------- */
+const qs = new URLSearchParams(location.search);
+let caseId = qs.get('id') || qs.get('case') || '';
+let CASES = [];
+let CURRENT = {case:null, treatment:null, verification:null};
+
+/* ---------- health (real /health only) ---------- */
+(async () => {
+  const setDot = (id, tid, ok, label) => { $(id).className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); $(tid).textContent = label; };
+  try {
+    const h = await api(EP.health);
+    const comp = h?.components || h || {};
+    const z3 = comp.z3;
+    const z3Ok = typeof z3 === 'object' && z3 ? (z3.ok ?? z3.status) : z3;
+    const ok = z3Ok === true || /^(ok|up|healthy|operational|ready|connected|available)$/i.test(String(z3Ok));
+    setDot('#navBackend','#navBackendTxt', true, 'Backend operational');
+    setDot('#z3Dot','#z3Txt', ok, ok ? 'Z3 operational' : (z3Ok === undefined ? 'Z3 unknown' : 'Z3 unavailable'));
+    setDot('#navZ3','#navZ3Txt', ok, ok ? 'Z3 operational' : 'Z3 unavailable');
+    $('#z3Status').textContent = ok ? 'Operational' : (z3Ok === undefined ? 'Unknown' : 'Unavailable');
+    const z3v = typeof z3 === 'object' && z3 ? pick(z3,'version','z3_version') : null;
+    $('#z3Ver').textContent = z3v || '—';
+    $('#z3Check').textContent = new Date().toLocaleTimeString();
+  } catch (e) {
+    setDot('#navBackend','#navBackendTxt', false, 'Backend unavailable');
+    setDot('#z3Dot','#z3Txt', false, 'Z3 unavailable');
+    setDot('#navZ3','#navZ3Txt', false, 'Z3 unavailable');
+    $('#z3Status').textContent = 'Unavailable';
+  }
+})();
+
+/* ---------- cases ---------- */
+const cid = c => pick(c,'case_id','id','_id');
+async function loadCases() {
+  const sel = $('#caseSel');
+  try { CASES = list(await api(EP.cases)); }
+  catch (e) {
+    CASES = []; sel.innerHTML = '<option value="">Cases unavailable</option>';
+    setMsg(`<span class="text-warn font-medium">Could not load cases.</span> ${esc(e.message)}. Is the backend running at ${esc(API_BASE)}?`);
+    if (!caseId) return;
+  }
+  if (caseId && !CASES.some(c => cid(c) === caseId)) CASES.unshift({case_id: caseId});
+  sel.innerHTML = '<option value="">Select a clinical case…</option>' + CASES.map(c =>
+    `<option value="${esc(cid(c))}">${esc(cid(c))} — ${esc(pick(c,'patient_identifier','patient_id','patient','name') || 'patient')}${pick(c,'working_diagnosis','diagnosis') ? ' · ' + esc(pick(c,'working_diagnosis','diagnosis')) : ''}</option>`
+  ).join('');
+  if (!CASES.length) sel.innerHTML = '<option value="">No cases yet</option>';
+  if (caseId) { sel.value = caseId; selectCase(caseId); }
+}
+
+async function selectCase(id) {
+  caseId = id; CURRENT = {case:null, treatment:null, verification:null};
+  const has = !!id;
+  $('#runBtn').disabled = !has;
+  const bases = {'#lnkTrt':'treatment.html?case=','#lnkTrt2':'treatment.html?case=','#lnkDiag':'diagnostic.html?id=','#lnkAud':'audit.html?case='};
+  Object.entries(bases).forEach(([s, base]) => { const el = $(s); if (el) el.href = base + encodeURIComponent(id || ''); });
+  resetView();
+  if (!has) { $('#caseMeta').textContent = ''; return; }
+  history.replaceState(null, '', '?id=' + encodeURIComponent(id));
+
+  $('#caseMeta').innerHTML = '<div class="sk h-4 w-2/3"></div>';
+  renderCandidate(null, 'loading');
+  renderResult(null, 'loading');
+
+  // case details
+  let c = CASES.find(x => cid(x) === id) || {};
+  try { c = {...c, ...(await api(EP.caseOne(id)))}; } catch (e) {}
+  CURRENT.case = c;
+  const bits = [['Patient', pick(c,'patient_identifier','patient_id','patient','name')], ['Age', pick(c,'age','patient_age')], ['Working diagnosis', pick(c,'working_diagnosis','diagnosis','initial_diagnosis')]].filter(b => b[1]);
+  $('#caseMeta').innerHTML = bits.length
+    ? bits.map(b => `<span class="mr-4"><span class="lbl text-navy/45">${b[0]}</span> <b>${esc(b[1])}</b></span>`).join('')
+    : 'No case details returned by the backend.';
+
+  // treatment candidate
+  try {
+    const t = await api(EP.treatment(id));
+    CURRENT.treatment = t;
+    renderCandidate(t, 'ready');
+  } catch (e) {
+    if (e.status === 404) { renderCandidate(null, 'empty'); }
+    else { renderCandidate(null, 'error', e); }
+  }
+
+  // existing verification for this case
+  try {
+    const vr = list(await api(EP.verifications));
+    const mine = vr.filter(v => String(pick(v,'case_id')) === String(id))
+                   .sort((a,b) => new Date(pick(b,'timestamp','created_at')||0) - new Date(pick(a,'timestamp','created_at')||0));
+    CURRENT.verification = mine[0] || null;
+    if (CURRENT.verification) {
+      renderResult(CURRENT.verification, 'ready');
+      setMsg('Showing the latest saved verification for this case.');
+    } else {
+      renderResult(null, CURRENT.treatment ? 'pending' : 'empty');
+    }
+  } catch (e) {
+    renderResult(null, 'error', e);
+  }
+
+  $('#runBtn').disabled = !CURRENT.treatment;
+  $('#runBtn').textContent = CURRENT.verification ? 'Re-run Formal Verification →' : 'Run Formal Verification →';
+}
+
+/* ---------- candidate ---------- */
+function normCandidate(t) {
+  const c = pick(t,'candidate','medication_candidate','proposal') || t || {};
+  return {
+    medication: pick(c,'medication','drug','name','agent'),
+    dose:       pick(c,'dose','dosage'),
+    route:      pick(c,'route','administration_route'),
+    frequency:  pick(c,'frequency','dosing_frequency','schedule'),
+    duration:   pick(c,'duration','course','length'),
+    status:     pick(t,'status','candidate_status') || 'Proposed',
+    generatedAt:pick(t,'generated_at','created_at','timestamp'),
+  };
+}
+function renderCandidate(t, mode, err) {
+  const h = $('#candH'), meta = $('#candMeta'), badge = $('#candBadge'), body = $('#candBody');
+  if (mode === 'loading') {
+    h.textContent = 'Loading…'; meta.textContent = '';
+    badge.className = 'badge bg-navy/5 text-navy/60'; badge.textContent = 'Loading';
+    body.innerHTML = '<div class="sk h-4 w-2/3"></div><div class="sk h-4 w-1/3 mt-2"></div>';
+    return;
+  }
+  if (mode === 'empty' || !t) {
+    h.textContent = 'No candidate to verify';
+    meta.textContent = '';
+    badge.className = 'badge bg-navy/5 text-navy/60'; badge.textContent = 'No candidate';
+    body.innerHTML = `<p class="text-sm text-navy/65">This case has no medication candidate yet. <a href="treatment.html?case=${encodeURIComponent(caseId)}" class="text-forest font-semibold hover:underline">Generate one in Treatment Planning →</a></p>`;
+    return;
+  }
+  if (mode === 'error') {
+    h.textContent = 'Could not load candidate';
+    meta.textContent = '';
+    badge.className = 'badge bg-warn/10 text-warn'; badge.textContent = 'Unavailable';
+    body.innerHTML = `<p class="text-sm text-warn">${esc(err?.message || 'Unknown error')}</p>`;
+    return;
+  }
+  const c = normCandidate(t);
+  h.textContent = c.medication || 'Medication candidate';
+  meta.textContent = [c.generatedAt ? 'Generated ' + when(c.generatedAt) : null, c.dose ? 'Dose ' + c.dose : null, c.route ? 'Route ' + c.route : null, c.frequency ? c.frequency : null].filter(Boolean).join(' · ');
+  badge.className = 'badge bg-clinical/10 text-clinical'; badge.textContent = (c.status || 'Proposed') + ' · AI-generated';
+  body.innerHTML = `<div class="text-xs text-navy/60 leading-relaxed">The candidate is an AI-proposed medication. Formal verification evaluates the configured constraints below — it does not certify clinical safety.</div>`;
+}
+
+/* ---------- result ---------- */
+function renderResult(v, mode, err) {
+  const h = $('#resH'), meta = $('#resMeta'), badge = $('#resBadge'), body = $('#resBody');
+  const cPanel = $('#constraintsPanel'), cBody = $('#constraintsBody'), cCount = $('#constCount');
+  const corrPanel = $('#correctionsPanel'), corrBody = $('#correctionsBody'), corrActions = $('#correctionActions');
+
+  const resetPanels = () => { cPanel.classList.add('hidden'); corrPanel.classList.add('hidden'); corrActions.classList.add('hidden'); };
+
+  if (mode === 'loading') {
+    h.textContent = 'Loading…'; meta.textContent = '';
+    badge.className = 'badge bg-navy/5 text-navy/60'; badge.textContent = 'Loading';
+    body.innerHTML = '<div class="sk h-4 w-2/3"></div><div class="sk h-4 w-1/2 mt-2"></div>';
+    resetPanels();
+    updatePipeline(null);
+    return;
+  }
+  if (mode === 'empty' || !v) {
+    h.textContent = 'Not yet verified'; meta.textContent = '';
+    badge.className = 'badge bg-navy/5 text-navy/60'; badge.textContent = 'Not verified';
+    body.innerHTML = '<p class="text-navy/55 text-sm">Run formal verification to evaluate this candidate against configured patient-specific constraints.</p>';
+    resetPanels();
+    updatePipeline(null);
+    return;
+  }
+  if (mode === 'pending') {
+    h.textContent = 'Ready to verify'; meta.textContent = '';
+    badge.className = 'badge bg-clinical/10 text-clinical'; badge.textContent = 'Awaiting verification';
+    body.innerHTML = '<p class="text-navy/60 text-sm">A candidate is available. Run formal verification to evaluate it against the encoded constraints.</p>';
+    resetPanels();
+    updatePipeline(null);
+    return;
+  }
+  if (mode === 'error') {
+    h.textContent = 'Verification unavailable';
+    meta.textContent = '';
+    badge.className = 'badge bg-warn/10 text-warn'; badge.textContent = 'Unavailable';
+    body.innerHTML = `<p class="text-sm text-warn">${esc(err?.message || 'Could not load verification.')}</p>`;
+    resetPanels();
+    updatePipeline(null);
+    return;
+  }
+
+  // ready
+  const s = solverVal(v);
+  const m = statusMeta[s];
+  const ts = pick(v,'timestamp','created_at','verified_at');
+  const vid = pick(v,'verification_id','id','_id');
+
+  h.textContent = m ? m.label : 'Verification result';
+  meta.textContent = [vid ? 'ID ' + vid : null, ts ? 'Verified ' + when(ts) : null].filter(Boolean).join(' · ');
+  badge.className = 'badge ' + (m ? m.cls : 'bg-navy/5 text-navy/60');
+  badge.textContent = s || '—';
+
+  body.innerHTML = m
+    ? `<div class="status-block ${m.block}">
+         <div class="status-icon">${s === 'SAT' ? checkIcon() : s === 'UNSAT' ? xIcon() : qIcon()}</div>
+         <div class="min-w-0">
+           <div class="status-label">${m.label}</div>
+           <div class="text-sm text-navy/70 mt-1.5 leading-snug">${m.sub}</div>
+         </div>
+       </div>`
+    : `<p class="text-navy/55 text-sm">The backend did not report a solver status for this verification.</p>`;
+
+  // constraints
+  const cs = normalizeConstraints(v);
+  if (cs.length) {
+    cPanel.classList.remove('hidden');
+    cCount.textContent = cs.filter(c => c.status === 'pass').length + ' / ' + cs.length + ' passing';
+    cBody.innerHTML = cs.map(c => `
+      <div class="constraint-row">
+        <span class="constraint-dot ${c.status}"></span>
+        <div>
+          <div class="font-mono text-xs font-semibold text-navy">${esc(c.name)}</div>
+          ${c.detail ? `<div class="text-xs text-navy/55 mt-1 leading-relaxed">${esc(c.detail)}</div>` : ''}
+        </div>
+        <span class="badge ${c.status === 'pass' ? 'bg-mint text-forest' : c.status === 'fail' ? 'bg-warn/10 text-warn' : 'bg-lav/15 text-lav'}">${esc(c.status.toUpperCase())}</span>
+      </div>`).join('');
+  } else { cPanel.classList.add('hidden'); }
+
+  // corrections
+  const corrections = normalizeCorrections(v);
+  if (s === 'UNSAT' && corrections.length) {
+    corrPanel.classList.remove('hidden');
+    corrBody.innerHTML = corrections.map(c => `
+      <div class="correction-item">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="font-semibold text-sm">${esc(c.medication || 'Proposed correction')}</div>
+            ${c.description ? `<div class="text-xs text-navy/60 mt-1 leading-relaxed">${esc(c.description)}</div>` : ''}
+          </div>
+          <span class="badge ${c.revalidated ? 'bg-mint text-forest' : 'bg-clinical/10 text-clinical'}">${c.revalidated ? 'Re-validated' : (c.newStatus || 'Pending re-validation')}</span>
+        </div>
+      </div>`).join('');
+    corrActions.classList.remove('hidden');
+  } else { corrPanel.classList.add('hidden'); corrActions.classList.add('hidden'); }
+
+  updatePipeline(v);
+}
+
+const checkIcon = () => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+const xIcon = () => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const qIcon = () => '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>';
+
+function normalizeConstraints(v) {
+  const cs = pick(v,'constraints','rule_results','rules','evaluations');
+  if (Array.isArray(cs) && cs.length) {
+    return cs.map(c => {
+      let st = pick(c,'status','result','passed');
+      if (st === true) st = 'pass'; if (st === false) st = 'fail';
+      st = String(st || '').toLowerCase();
+      if (!/^(pass|fail|unknown)$/.test(st)) st = (pick(c,'passed') === true ? 'pass' : 'unknown');
+      return {
+        name: pick(c,'name','constraint','rule','id') || 'Unnamed constraint',
+        detail: pick(c,'detail','message','description','reason') || '',
+        status: st,
+      };
+    });
+  }
+  const vs = pick(v,'violations','rule_violations');
+  if (Array.isArray(vs) && vs.length) {
+    return vs.map(c => ({
+      name: pick(c,'constraint','rule','name','id') || 'Constraint violation',
+      detail: pick(c,'detail','message','description','reason') || '',
+      status: 'fail',
+    }));
+  }
+  return [];
+}
+function normalizeCorrections(v) {
+  const cs = pick(v,'corrections','correction_workflow','revisions','alternatives');
+  if (!Array.isArray(cs)) return [];
+  return cs.map(c => ({
+    medication: pick(c,'medication','drug','name','proposed_medication') || '',
+    description: pick(c,'description','reason','change','proposed','detail') || '',
+    revalidated: pick(c,'revalidated','validated') === true,
+    newStatus: pick(c,'new_status','status','result') || '',
+  })).filter(c => c.medication || c.description);
+}
+function updatePipeline(v) {
+  const steps = document.querySelectorAll('.pipeline-step');
+  steps.forEach(el => {
+    const dot = el.querySelector('.dot');
+    if (!v) { dot.className = 'dot wait'; return; }
+    const s = solverVal(v);
+    if (s === 'SAT') dot.className = 'dot ok';
+    else if (s === 'UNSAT') dot.className = el.dataset.step === 'z3' || el.dataset.step === 'rules' ? 'dot bad' : 'dot ok';
+    else if (s === 'UNKNOWN') dot.className = el.dataset.step === 'z3' ? 'dot wait' : 'dot ok';
+    else dot.className = 'dot wait';
+  });
+}
+
+/* ---------- run / correct ---------- */
+async function pollVerification(id, attempts = 30) {
+  for (let i = 0; i < attempts; i++) {
+    try { const v = await api(EP.verification(id)); if (isFinal(v)) return v; } catch (e) {}
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  throw new Error('Timed out waiting for the verification engine.');
+}
+$('#runBtn').addEventListener('click', async () => {
+  if (!caseId) return;
+  if (!CURRENT.treatment) { setMsg('<span class="text-warn font-medium">No candidate to verify.</span> Generate one in Treatment Planning first.'); return; }
+  const btn = $('#runBtn'), old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Verifying…';
+  renderResult(null, 'loading');
+  setMsg('Submitting candidate to the deterministic verification engine…');
+  try {
+    let r = await api(EP.run, {method:'POST', body: JSON.stringify({case_id: caseId})}, 60000);
+    if (!isFinal(r)) {
+      const vid = pick(r,'verification_id','id');
+      if (vid) { setMsg('Verification submitted. Waiting for the solver…'); r = await pollVerification(vid); }
+    }
+    CURRENT.verification = r;
+    renderResult(r, 'ready');
+    const s = solverVal(r);
+    setMsg(s === 'SAT' ? '<span class="text-forest font-medium">Verification complete — SAT.</span> Eligible for clinician review. Not proof of safety.'
+         : s === 'UNSAT' ? '<span class="text-warn font-medium">Verification complete — UNSAT.</span> Constraints were violated. Review the correction workflow.'
+         : s === 'UNKNOWN' ? '<span class="text-lav font-medium">Verification complete — UNKNOWN.</span> Inconclusive result; clinician review required.'
+         : '<span class="text-forest font-medium">Verification complete.</span>');
+    btn.textContent = 'Re-run Formal Verification →';
+  } catch (e) {
+    renderResult(CURRENT.verification, CURRENT.verification ? 'ready' : 'error', e);
+    setMsg(`<span class="text-warn font-medium">Verification failed to start.</span> ${esc(e.message)}`);
+    btn.textContent = old;
+  } finally { btn.disabled = !caseId; }
+});
+
+async function applyCorrection() {
+  if (!caseId) return;
+  const btn = $('#correctBtn'); if (!btn) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'Applying…';
+  setMsg('Applying bounded correction and re-validating…');
+  try {
+    let r = await api(EP.correct, {method:'POST', body: JSON.stringify({case_id: caseId})}, 60000);
+    if (!isFinal(r)) {
+      const vid = pick(r,'verification_id','id');
+      if (vid) r = await pollVerification(vid);
+    }
+    CURRENT.verification = r;
+    renderResult(r, 'ready');
+    const s = solverVal(r);
+    setMsg(s === 'SAT' ? '<span class="text-forest font-medium">Correction re-validated — SAT.</span> Still requires clinician review.'
+         : s === 'UNSAT' ? '<span class="text-warn font-medium">Correction re-validated — still UNSAT.</span> Manual clinician review required.'
+         : '<span class="text-lav font-medium">Correction re-validated — UNKNOWN.</span> Clinician review required.');
+    btn.textContent = 'Correction applied';
+  } catch (e) {
+    setMsg(`<span class="text-warn font-medium">Correction could not be applied.</span> ${esc(e.message)}`);
+    btn.textContent = old;
+  } finally { btn.disabled = false; }
+}
+document.addEventListener('click', e => {
+  if (e.target && e.target.id === 'correctBtn') applyCorrection();
+  if (e.target && e.target.id === 'reverifyBtn') $('#runBtn').click();
+});
+
+/* ---------- init ---------- */
+function resetView() {
+  renderCandidate(null, 'empty');
+  renderResult(null, 'empty');
+  setMsg('');
+  $('#runBtn').textContent = 'Run Formal Verification →';
+}
+$('#caseSel').addEventListener('change', e => selectCase(e.target.value));
+loadCases();
+</script>
+</body>
+</html>

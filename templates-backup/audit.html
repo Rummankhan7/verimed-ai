@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit History — VeriMed-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#142B3A',forest:'#138B65',emerald:'#20B879',mint:'#E9F8F0',pale:'#F0FBF5',off:'#FCFEFD',cyan:'#55BFC1',clinical:'#477EBB',lav:'#8B75C7',warn:'#D95757'},
+fontFamily:{head:['Manrope','sans-serif'],body:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<style>
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.sk{background:linear-gradient(90deg,#e9f0ee,#f6faf8,#e9f0ee);background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:8px}@keyframes sk{to{background-position:-200% 0}}
+
+/* timeline */
+.day-group{position:relative}
+.day-label{display:inline-flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(20,43,58,.45);padding:6px 12px;border-radius:999px;background:#FCFEFD;border:1px solid rgba(20,43,58,.08)}
+
+.evt{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding:16px;border-radius:14px;background:#FCFEFD;border:1px solid rgba(20,43,58,.07);transition:border-color .2s,box-shadow .2s,transform .2s;cursor:pointer}
+.evt:hover{border-color:rgba(20,43,58,.15);box-shadow:0 8px 24px -14px rgba(20,43,58,.22);transform:translateY(-1px)}
+.evt[aria-expanded="true"]{border-color:rgba(32,184,121,.35);background:#FAFEFB}
+.evt-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600}
+.evt-icon.case{background:#EAF2FA;color:#477EBB}
+.evt-icon.diagnostic{background:#EAF2FA;color:#477EBB}
+.evt-icon.agent{background:#E4F6F6;color:#2A8C8E}
+.evt-icon.synthesis{background:#E9F8F0;color:#138B65}
+.evt-icon.treatment{background:#E4F6F6;color:#2A8C8E}
+.evt-icon.verification-sat{background:#E9F8F0;color:#138B65}
+.evt-icon.verification-unsat{background:#FFF0EF;color:#D95757}
+.evt-icon.verification-unknown{background:#F1EDFA;color:#8B75C7}
+.evt-icon.correction{background:#F1EDFA;color:#8B75C7}
+.evt-icon.review{background:#E9EEF3;color:#142B3A}
+.evt-icon.error{background:#FFF0EF;color:#D95757}
+.evt-icon.default{background:#F4F6F8;color:#5a6b78}
+.evt-title{font-weight:600;font-size:14px;line-height:1.4}
+.evt-meta{font-size:11.5px;color:rgba(20,43,58,.55);margin-top:3px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.evt-meta .mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(20,43,58,.6)}
+.evt-expand{opacity:.4;transition:transform .25s,opacity .2s;flex:none}
+.evt[aria-expanded="true"] .evt-expand{transform:rotate(180deg);opacity:1}
+.evt-detail{grid-column:1/-1;padding-top:12px;margin-top:2px;border-top:1px solid rgba(20,43,58,.06);display:none;font-size:12.5px;color:rgba(20,43,58,.7);line-height:1.6}
+.evt[aria-expanded="true"] .evt-detail{display:block}
+.evt-detail pre{margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;background:rgba(20,43,58,.03);border-radius:8px;padding:10px 12px;overflow:auto;max-height:240px;line-height:1.5;color:#142B3A}
+
+/* stat pill */
+.stat{background:#FCFEFD;border:1px solid rgba(20,43,58,.08);border-radius:14px;padding:14px 16px}
+.stat .n{font-family:'Manrope',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1}
+.stat .l{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(20,43,58,.5);margin-top:6px}
+
+/* filters */
+.filter-chip{font-family:'JetBrains Mono',monospace;font-size:11px;padding:6px 12px;border-radius:999px;border:1px solid rgba(20,43,58,.12);background:#FCFEFD;color:rgba(20,43,58,.7);cursor:pointer;transition:background .2s,color .2s,border-color .2s;white-space:nowrap}
+.filter-chip:hover{background:#E9F8F0}
+.filter-chip.on{background:#142B3A;color:#fff;border-color:#142B3A}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>try{if(localStorage.getItem("vm-sb")==="1")document.documentElement.classList.add("collapsed")}catch(e){}document.documentElement.classList.add("preload")</script>
+</head>
+<body class="min-h-screen">
+
+<!-- SIDEBAR -->
+<aside id="sb" aria-label="Primary navigation">
+ <a href="index.html" class="sb-brand" aria-label="VeriMed-AI home">
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none"><g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g><circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/></svg>
+  <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
+ </a>
+ <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
+  <a class="sb-item" href="dashboard.html" data-label="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+  <div class="sb-sep" role="presentation"></div>
+  <a class="sb-item" href="new-case.html" data-label="New Clinical Case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+  <a class="sb-item" href="diagnostic.html" data-label="Diagnostic Deliberation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+  <a class="sb-item" href="reports.html" data-label="Diagnostic Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+  <a class="sb-item" href="treatment.html" data-label="Treatment Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+  <a class="sb-item" href="verification.html" data-label="Formal Verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+  <a class="sb-item" href="audit.html" data-label="Audit History" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
+ </nav>
+ <div class="border-t border-navy/10 py-3">
+  <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Expand sidebar">
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="sb-label">Collapse</span></button>
+ </div>
+</aside>
+<div id="scrim"></div>
+<div id="shell">
+<header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
+ <div class="px-5 h-[68px] flex items-center gap-3">
+  <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+  <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
+  <div class="ml-auto flex items-center gap-2">
+   <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+   <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navDb"></i><span id="navDbTxt">MongoDB…</span></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-5 pb-16">
+
+<!-- HERO -->
+<section class="pt-12 pb-8 rise">
+ <p class="lbl text-forest mb-4">Immutable log · Traceable · Clinician-supervised</p>
+ <h1 class="font-extrabold tracking-tight leading-[1.02] text-5xl md:text-6xl">Audit <span class="bg-gradient-to-r from-emerald via-cyan to-clinical bg-clip-text text-transparent">History</span>.</h1>
+ <p class="mt-5 text-lg text-navy/65 max-w-2xl">Every case, diagnostic challenge, treatment proposal, verification, correction, and clinician review — recorded in order. Nothing on this page is invented; every row is read from the backend.</p>
+ <div id="filterCaseBanner" class="mt-5 hidden">
+  <span class="inline-flex items-center gap-2 text-xs bg-mint border border-forest/20 text-forest rounded-full px-3 py-1.5">
+   <i class="dot ok"></i>Filtered to case <b class="font-mono" id="filterCaseId"></b>
+   <button type="button" id="clearCaseFilter" class="text-forest/70 hover:text-forest font-bold ml-1" aria-label="Clear case filter">×</button>
+  </span>
+ </div>
+</section>
+
+<!-- STATS -->
+<section id="statsStrip" class="grid grid-cols-2 md:grid-cols-4 gap-3 rise" aria-label="Audit statistics">
+ <div class="stat"><div class="n" id="statTotal">—</div><div class="l">Total events</div></div>
+ <div class="stat"><div class="n" id="statToday">—</div><div class="l">Last 24 h</div></div>
+ <div class="stat"><div class="n" id="statVerif">—</div><div class="l">Verifications</div></div>
+ <div class="stat"><div class="n" id="statCorr">—</div><div class="l">Corrections</div></div>
+</section>
+
+<!-- FILTERS -->
+<section class="mt-8 card p-5 rise" style="transform:none" aria-labelledby="filtH">
+ <div class="flex flex-wrap items-end gap-3 justify-between">
+  <div class="flex flex-wrap gap-2 items-end">
+   <div>
+    <label class="lbl text-navy/50 block mb-1.5" for="q">Search</label>
+    <input id="q" type="search" placeholder="Case, actor, summary" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-emerald/50">
+   </div>
+   <div>
+    <label class="lbl text-navy/50 block mb-1.5" for="caseSel">Case</label>
+    <select id="caseSel" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm w-52 focus:outline-none focus:ring-2 focus:ring-emerald/50">
+     <option value="">All cases</option>
+    </select>
+   </div>
+   <div>
+    <label class="lbl text-navy/50 block mb-1.5" for="rangeSel">Range</label>
+    <select id="rangeSel" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm">
+     <option value="all">All time</option>
+     <option value="24h">Last 24 hours</option>
+     <option value="7d">Last 7 days</option>
+     <option value="30d">Last 30 days</option>
+    </select>
+   </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+   <button id="exportCsv" type="button" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Export CSV</button>
+   <button id="reloadBtn" type="button" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Reload</button>
+  </div>
+ </div>
+ <div class="mt-4">
+  <p class="lbl text-navy/50 mb-2">Event type</p>
+  <div id="typeChips" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter by event type">
+   <button type="button" class="filter-chip on" data-t="">All</button>
+   <button type="button" class="filter-chip" data-t="case">Case</button>
+   <button type="button" class="filter-chip" data-t="diagnostic">Diagnostic</button>
+   <button type="button" class="filter-chip" data-t="agent">Agent</button>
+   <button type="button" class="filter-chip" data-t="treatment">Treatment</button>
+   <button type="button" class="filter-chip" data-t="verification">Verification</button>
+   <button type="button" class="filter-chip" data-t="correction">Correction</button>
+   <button type="button" class="filter-chip" data-t="review">Review</button>
+  </div>
+ </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="mt-8" aria-labelledby="tlH">
+ <div class="flex items-center justify-between gap-3 flex-wrap">
+  <div>
+   <p class="lbl text-forest">Chronological ledger</p>
+   <h2 id="tlH" class="text-2xl font-extrabold mt-1">Event timeline</h2>
+  </div>
+  <p class="lbl text-navy/50 flex items-center gap-2"><i class="dot" id="liveDot"></i><span id="liveTxt">Loading…</span></p>
+ </div>
+ <div id="timeline" class="mt-5 grid gap-6"></div>
+ <div id="emptyState" class="card mt-5 p-10 text-center hidden" style="transform:none" role="status">
+  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#138B65" stroke-width="1.6" class="mx-auto mb-3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+  <p class="font-head font-bold text-lg">No events match the current filters.</p>
+  <p class="text-sm text-navy/55 mt-1">Try widening the date range or clearing the filters.</p>
+  <button type="button" id="clearFilters" class="btn mt-4 bg-forest text-white font-semibold rounded-full px-5 py-2.5 text-sm hover:shadow-lg">Clear filters</button>
+ </div>
+</section>
+
+<!-- ACTIONS -->
+<section class="mt-10 flex flex-wrap gap-2.5" aria-label="Navigation">
+ <a href="dashboard.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Dashboard</a>
+ <a href="new-case.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">New Clinical Case</a>
+ <a href="verification.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Formal Verification</a>
+</section>
+
+<p class="text-xs text-navy/55 mt-6 leading-relaxed max-w-4xl">Audit events are recorded by the backend. Their completeness and retention depend on backend configuration. Export contains only the events currently shown; nothing is inferred or reconstructed. Clinician review entries are not a substitute for professional medical judgment.</p>
+
+</main>
+
+<footer class="border-t border-navy/10 bg-off/70">
+ <p class="max-w-[1400px] mx-auto px-5 py-6 text-xs text-navy/55 leading-relaxed">VeriMed-AI is an experimental clinical decision-support research prototype. It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems. All findings and medication proposals require qualified clinician review. Formal verification evaluates only explicitly encoded constraints and does not establish clinical safety.</p>
+</footer>
+</div>
+
+<script>
+/* ===== CONFIG — adjust to match your FastAPI routes ===== */
+const API_BASE = 'http://127.0.0.1:8000';
+const EP = {
+  health:        '/health',
+  cases:         '/api/cases',       // for the case filter dropdown
+  events:        '/api/audit',       // array or {items:[...]}
+};
+const REFRESH_MS = 30000;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = d => Array.isArray(d) ? d : (d?.items || d?.data || d?.results || d?.events || []);
+const pick = (o, ...k) => { for (const x of k) if (o?.[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; return null; };
+const when = t => { if (!t) return '—'; const d = new Date(t); return isNaN(d) ? String(t) : d.toLocaleString([], {dateStyle:'medium', timeStyle:'medium'}); };
+const dateKey = t => { if (!t) return 'Unknown date'; const d = new Date(t); if (isNaN(d)) return 'Unknown date'; return d.toLocaleDateString([], {weekday:'long', year:'numeric', month:'long', day:'numeric'}); };
+const dayAgo = n => Date.now() - n * 86400000;
+
+async function api(path, opts = {}, ms = 12000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(API_BASE + path, {headers:{'Content-Type':'application/json'}, ...opts, signal:c.signal});
+    if (!r.ok) { const e = new Error(`HTTP ${r.status}`); e.status = r.status; throw e; }
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- sidebar ---------- */
+const root=document.documentElement, navItems=[...document.querySelectorAll('.sb-item')];
+const isDesktop=()=>matchMedia('(min-width:1024px)').matches;
+function syncSb(){
+  const c=root.classList.contains('collapsed')&&isDesktop();
+  navItems.forEach(a=>c?a.setAttribute('title',a.dataset.label):a.removeAttribute('title'));
+  const t=$('#sbToggle'); t.setAttribute('aria-expanded',String(!c)); t.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar'); t.dataset.label=c?'Expand sidebar':'Collapse sidebar';
+  t.querySelector('.sb-label').textContent=c?'Expand':'Collapse';
+}
+$('#sbToggle').addEventListener('click',()=>{root.classList.toggle('collapsed');try{localStorage.setItem('vm-sb',root.classList.contains('collapsed')?'1':'0')}catch(e){}syncSb()});
+const closeDrawer=()=>root.classList.remove('sb-open');
+$('#menuBtn').addEventListener('click',()=>root.classList.add('sb-open'));
+$('#scrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+navItems.forEach(a=>a.addEventListener('click',closeDrawer));
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{closeDrawer();syncSb()});
+syncSb();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('preload')));
+
+/* ---------- health (real /health only) ---------- */
+(async () => {
+  const setDot = (id, tid, ok, label) => { $(id).className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); $(tid).textContent = label; };
+  try {
+    const h = await api(EP.health);
+    const c = h?.components || h || {};
+    const mongo = c.mongodb;
+    const mo = typeof mongo === 'object' && mongo ? (mongo.status ?? mongo.ok) : mongo;
+    const moOk = mo === true || /^(ok|up|healthy|operational|ready|connected|available)$/i.test(String(mo));
+    setDot('#navBackend','#navBackendTxt', true, 'Backend operational');
+    setDot('#navDb','#navDbTxt', moOk, moOk ? 'MongoDB operational' : (mo === undefined ? 'MongoDB unknown' : 'MongoDB unavailable'));
+  } catch (e) {
+    setDot('#navBackend','#navBackendTxt', false, 'Backend unavailable');
+    setDot('#navDb','#navDbTxt', false, 'MongoDB unavailable');
+  }
+})();
+
+/* ---------- event type classification ---------- */
+function classify(raw) {
+  const t = String(pick(raw,'event_type','type','action','kind','category') || '').toLowerCase();
+  const s = String(pick(raw,'status','result','outcome','solver_status') || '').toLowerCase();
+  if (/correction|revalidat|revision/.test(t)) return 'correction';
+  if (/verification|verify|solver|z3/.test(t)) {
+    if (/unsat|violat|fail/.test(s)) return 'verification-unsat';
+    if (/unknown|inconclus/.test(s)) return 'verification-unknown';
+    return 'verification-sat';
+  }
+  if (/treatment|medication|propos|candidate/.test(t)) return 'treatment';
+  if (/synthesis|report/.test(t)) return 'synthesis';
+  if (/agent|specialist|deliberat/.test(t)) return 'agent';
+  if (/diagnos|challenge|falsif/.test(t)) return 'diagnostic';
+  if (/review|clinician|sign.?off|approve/.test(t)) return 'review';
+  if (/error|fail/.test(t)) return 'error';
+  if (/case|patient|create|update/.test(t)) return 'case';
+  return 'default';
+}
+const TYPE_LABEL = {
+  'case':'CASE','diagnostic':'DIAG','agent':'AGNT','synthesis':'SYNTH','treatment':'RX',
+  'verification-sat':'VERIFY ✓','verification-unsat':'VERIFY ✗','verification-unknown':'VERIFY ?',
+  'correction':'CORR','review':'REVIEW','error':'ERR','default':'LOG',
+};
+const TYPE_ICON_CLS = {
+  'case':'case','diagnostic':'diagnostic','agent':'agent','synthesis':'synthesis','treatment':'treatment',
+  'verification-sat':'verification-sat','verification-unsat':'verification-unsat','verification-unknown':'verification-unknown',
+  'correction':'correction','review':'review','error':'error','default':'default',
+};
+const TYPE_FILTER = t => t.startsWith('verification') ? 'verification' : t;
+
+/* ---------- event normalization ---------- */
+function normEvent(e) {
+  const raw = e || {};
+  const type = classify(raw);
+  const ts = pick(raw,'timestamp','created_at','time','at','occurred_at');
+  const summary = pick(raw,'summary','description','message','detail','title','action_description');
+  const actor = pick(raw,'actor','user','username','system','agent','author','performed_by','created_by');
+  const caseId = pick(raw,'case_id','case');
+  const status = pick(raw,'status','result','outcome','solver_status');
+  const metadata = pick(raw,'metadata','details','data','payload','context');
+  const id = pick(raw,'event_id','id','_id');
+  return {
+    id, ts, type, summary: summary || (actor || 'Event recorded'),
+    actor, caseId, status, metadata,
+    raw,
+  };
+}
+
+/* ---------- state ---------- */
+const qs = new URLSearchParams(location.search);
+let EVENTS = [];
+let CASES = [];
+let filter = {
+  q: '',
+  caseId: qs.get('case') || qs.get('id') || '',
+  range: 'all',
+  type: '',
+};
+let currentPage = 0;
+const PAGE_SIZE = 100;
+
+/* ---------- cases (for filter dropdown) ---------- */
+async function loadCases() {
+  try { CASES = list(await api(EP.cases)); }
+  catch (e) { CASES = []; }
+  const sel = $('#caseSel');
+  const seen = new Set();
+  const opts = ['<option value="">All cases</option>'];
+  // seed with events' case IDs even if not in /api/cases
+  const allIds = new Set();
+  EVENTS.forEach(ev => ev.caseId && allIds.add(String(ev.caseId)));
+  CASES.forEach(c => { const id = pick(c,'case_id','id','_id'); if (id) allIds.add(String(id)); });
+  Array.from(allIds).sort().forEach(id => {
+    if (seen.has(id)) return; seen.add(id);
+    const c = CASES.find(x => String(pick(x,'case_id','id','_id')) === id) || {};
+    const patient = pick(c,'patient_identifier','patient_id','patient','name');
+    opts.push(`<option value="${esc(id)}">${esc(id)}${patient ? ' — ' + esc(patient) : ''}</option>`);
+  });
+  sel.innerHTML = opts.join('');
+  if (filter.caseId && seen.has(filter.caseId)) sel.value = filter.caseId;
+  updateCaseBanner();
+}
+function updateCaseBanner() {
+  const banner = $('#filterCaseBanner');
+  if (filter.caseId) { banner.classList.remove('hidden'); $('#filterCaseId').textContent = filter.caseId; }
+  else banner.classList.add('hidden');
+}
+
+/* ---------- load events ---------- */
+async function loadEvents(showSkeletons = false) {
+  const tl = $('#timeline'), empty = $('#emptyState');
+  if (showSkeletons) {
+    tl.innerHTML = Array.from({length: 4}).map(() => `
+      <div class="grid gap-2">
+        <div class="sk h-5 w-40"></div>
+        <div class="sk h-20"></div>
+        <div class="sk h-20"></div>
+      </div>`).join('');
+    empty.classList.add('hidden');
+  }
+  $('#liveTxt').textContent = 'Loading…';
+  $('#liveDot').className = 'dot wait';
+  try {
+    const raw = list(await api(EP.events));
+    EVENTS = raw.map(normEvent);
+    renderStats();
+    await loadCases();
+    render();
+    $('#liveDot').className = 'dot ok';
+    $('#liveTxt').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    EVENTS = [];
+    tl.innerHTML = '';
+    renderStats();
+    empty.classList.remove('hidden');
+    empty.innerHTML = `
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#D95757" stroke-width="1.6" class="mx-auto mb-3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+      <p class="font-head font-bold text-lg text-warn">Could not load audit events.</p>
+      <p class="text-sm text-navy/55 mt-1">${esc(e.message)}. The backend or MongoDB may be unavailable.</p>
+      <button type="button" onclick="document.getElementById('reloadBtn').click()" class="btn mt-4 bg-forest text-white font-semibold rounded-full px-5 py-2.5 text-sm hover:shadow-lg">Retry</button>`;
+    $('#liveDot').className = 'dot bad';
+    $('#liveTxt').textContent = 'Not connected · ' + e.message;
+  }
+}
+
+/* ---------- filters ---------- */
+function filtered() {
+  const q = filter.q.trim().toLowerCase();
+  const cutoff = filter.range === '24h' ? dayAgo(1) : filter.range === '7d' ? dayAgo(7) : filter.range === '30d' ? dayAgo(30) : null;
+  return EVENTS.filter(ev => {
+    if (filter.type && TYPE_FILTER(ev.type) !== filter.type) return false;
+    if (filter.caseId && String(ev.caseId || '') !== filter.caseId) return false;
+    if (cutoff !== null) {
+      const t = ev.ts ? new Date(ev.ts).getTime() : NaN;
+      if (isNaN(t) || t < cutoff) return false;
+    }
+    if (q) {
+      const hay = [ev.summary, ev.actor, ev.caseId, ev.status, ev.id, ev.type].map(v => String(v ?? '').toLowerCase()).join(' ');
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b) => {
+    const ta = a.ts ? new Date(a.ts).getTime() : 0;
+    const tb = b.ts ? new Date(b.ts).getTime() : 0;
+    return tb - ta;
+  });
+}
+
+/* ---------- render ---------- */
+function renderStats() {
+  const total = EVENTS.length;
+  const cutoff = dayAgo(1);
+  const today = EVENTS.filter(e => e.ts && new Date(e.ts).getTime() >= cutoff).length;
+  const verif = EVENTS.filter(e => TYPE_FILTER(e.type) === 'verification').length;
+  const corr = EVENTS.filter(e => e.type === 'correction').length;
+  $('#statTotal').textContent = total;
+  $('#statToday').textContent = today;
+  $('#statVerif').textContent = verif;
+  $('#statCorr').textContent = corr;
+}
+
+function render() {
+  const tl = $('#timeline'), empty = $('#emptyState');
+  const rows = filtered();
+  const visible = rows.slice(0, (currentPage + 1) * PAGE_SIZE);
+  if (!rows.length) {
+    tl.innerHTML = '';
+    empty.classList.remove('hidden');
+    // if there are no events at all, show a different empty message
+    const noEvents = EVENTS.length === 0;
+    empty.querySelector('p.font-head').textContent = noEvents ? 'No audit events recorded yet.' : 'No events match the current filters.';
+    empty.querySelector('p.text-sm').textContent = noEvents
+      ? 'Events appear here once cases, diagnostics, treatment proposals, or verifications are recorded by the backend.'
+      : 'Try widening the date range or clearing the filters.';
+    const clearBtn = empty.querySelector('button');
+    if (clearBtn) clearBtn.style.display = noEvents ? 'none' : '';
+    return;
+  }
+  empty.classList.add('hidden');
+
+  // group by date
+  const groups = new Map();
+  visible.forEach(ev => {
+    const k = dateKey(ev.ts);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(ev);
+  });
+
+  let html = '';
+  groups.forEach((group, day) => {
+    html += `<div class="day-group">
+      <div class="sticky top-[68px] z-[5] -mx-1 mb-2"><span class="day-label"><i class="dot ok"></i>${esc(day)} · ${group.length} ${group.length === 1 ? 'event' : 'events'}</span></div>
+      <div class="grid gap-2.5">${group.map(renderEvent).join('')}</div>
+    </div>`;
+  });
+
+  if (visible.length < rows.length) {
+    html += `<div class="text-center pt-2"><button type="button" id="loadMore" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Load ${Math.min(PAGE_SIZE, rows.length - visible.length)} more events</button></div>`;
+  }
+  tl.innerHTML = html;
+
+  // attach handlers
+  tl.querySelectorAll('.evt').forEach(el => {
+    el.addEventListener('click', () => {
+      const open = el.getAttribute('aria-expanded') === 'true';
+      el.setAttribute('aria-expanded', String(!open));
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+    });
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+  });
+  const lm = $('#loadMore');
+  if (lm) lm.addEventListener('click', () => { currentPage++; render(); });
+}
+
+function renderEvent(ev) {
+  const cls = TYPE_ICON_CLS[ev.type] || 'default';
+  const label = TYPE_LABEL[ev.type] || 'LOG';
+  const caseLink = ev.caseId
+    ? `<a href="case.html?id=${encodeURIComponent(ev.caseId)}" class="mono text-forest hover:underline" onclick="event.stopPropagation()">${esc(ev.caseId)}</a>`
+    : '';
+  const actorHtml = ev.actor ? `<span>${esc(ev.actor)}</span>` : '';
+  const statusHtml = ev.status ? `<span class="badge bg-navy/5 text-navy/60">${esc(String(ev.status).toUpperCase())}</span>` : '';
+  const detailRows = [];
+  if (ev.caseId) detailRows.push(['Case', `<a href="case.html?id=${encodeURIComponent(ev.caseId)}" class="text-forest hover:underline mono">${esc(ev.caseId)}</a>`]);
+  if (ev.actor) detailRows.push(['Actor', esc(ev.actor)]);
+  if (ev.status) detailRows.push(['Status', esc(String(ev.status))]);
+  if (ev.id) detailRows.push(['Event ID', `<span class="mono">${esc(ev.id)}</span>`]);
+  if (ev.ts) detailRows.push(['Timestamp', esc(when(ev.ts))]);
+  if (ev.metadata) detailRows.push(['Metadata', `<pre>${esc(JSON.stringify(ev.metadata, null, 2))}</pre>`]);
+  const detail = detailRows.length
+    ? `<div class="evt-detail"><div class="grid gap-1.5">${detailRows.map(([k,v]) => `<div class="grid grid-cols-[110px_1fr] gap-3"><span class="lbl text-navy/45 text-[10px]">${k}</span><div>${v}</div></div>`).join('')}</div></div>`
+    : '<div class="evt-detail text-navy/45">No additional details recorded for this event.</div>';
+
+  return `<div class="evt" aria-expanded="false">
+    <div class="evt-icon ${cls}">${esc(label)}</div>
+    <div class="min-w-0">
+      <div class="evt-title">${esc(ev.summary)}</div>
+      <div class="evt-meta">${actorHtml}${caseLink}${statusHtml}<span class="mono">${esc(when(ev.ts))}</span></div>
+    </div>
+    <svg class="evt-expand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    ${detail}
+  </div>`;
+}
+
+/* ---------- filter handlers ---------- */
+let qDebounce;
+$('#q').addEventListener('input', e => {
+  clearTimeout(qDebounce);
+  qDebounce = setTimeout(() => { filter.q = e.target.value; currentPage = 0; render(); }, 180);
+});
+$('#caseSel').addEventListener('change', e => { filter.caseId = e.target.value; currentPage = 0; updateCaseBanner(); render(); });
+$('#rangeSel').addEventListener('change', e => { filter.range = e.target.value; currentPage = 0; render(); });
+$('#typeChips').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-chip'); if (!btn) return;
+  $('#typeChips').querySelectorAll('.filter-chip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  filter.type = btn.dataset.t || '';
+  currentPage = 0;
+  render();
+});
+$('#clearCaseFilter').addEventListener('click', () => { filter.caseId = ''; $('#caseSel').value = ''; currentPage = 0; updateCaseBanner(); render(); });
+$('#clearFilters').addEventListener('click', () => {
+  filter = {q:'', caseId:'', range:'all', type:''};
+  $('#q').value = ''; $('#caseSel').value = ''; $('#rangeSel').value = 'all';
+  $('#typeChips').querySelectorAll('.filter-chip').forEach(b => b.classList.toggle('on', b.dataset.t === ''));
+  currentPage = 0;
+  updateCaseBanner();
+  render();
+});
+$('#reloadBtn').addEventListener('click', () => loadEvents(true));
+
+/* ---------- CSV export ---------- */
+function csvEscape(v) {
+  if (v == null) return '';
+  const s = String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+$('#exportCsv').addEventListener('click', () => {
+  const rows = filtered();
+  if (!rows.length) { $('#reloadBtn').blur(); return; }
+  const header = ['timestamp','type','status','case_id','actor','summary','event_id'];
+  const lines = [header.join(',')];
+  rows.forEach(ev => {
+    lines.push([ev.ts, ev.type, ev.status, ev.caseId, ev.actor, ev.summary, ev.id].map(csvEscape).join(','));
+  });
+  const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const ts = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+  a.download = `verimed-audit-${ts}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+/* ---------- init ---------- */
+loadEvents(true);
+// gentle refresh (re-reads data only — no simulated activity)
+setInterval(() => { if (!document.hidden) loadEvents(false); }, REFRESH_MS);
+</script>
+</body>
+</html>

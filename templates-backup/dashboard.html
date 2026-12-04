@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — VeriMed-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#142B3A',forest:'#138B65',emerald:'#20B879',mint:'#E9F8F0',pale:'#F0FBF5',off:'#FCFEFD',cyan:'#55BFC1',clinical:'#477EBB',lav:'#8B75C7',warn:'#D95757'},
+fontFamily:{head:['Manrope','sans-serif'],body:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<style>
+body{font-family:Inter,sans-serif;color:#142B3A;background:radial-gradient(900px 500px at 90% -5%,rgba(32,184,121,.14),transparent 60%),radial-gradient(700px 400px at -5% 30%,rgba(85,191,193,.10),transparent 60%),#F0FBF5}
+h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.card{background:#FCFEFD;border:1px solid rgba(20,43,58,.09);border-radius:20px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 34px -18px rgba(20,43,58,.25)}
+
+:root{--sw:264px;--ease:cubic-bezier(.4,0,.2,1)}
+.preload,.preload *{transition:none!important}
+#sb{position:fixed;inset:0 auto 0 0;width:264px;z-index:70;background:#FCFEFD;border-right:1px solid rgba(20,43,58,.09);display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .28s var(--ease),width .28s var(--ease);will-change:width}
+#shell{transition:margin-left .28s var(--ease)}
+#scrim{position:fixed;inset:0;background:rgba(20,43,58,.35);opacity:0;pointer-events:none;transition:opacity .28s;z-index:65}
+.sb-open #sb{transform:none}.sb-open #scrim{opacity:1;pointer-events:auto}
+.sb-brand{display:flex;align-items:center;gap:12px;height:68px;padding:0 21px;flex:none;white-space:nowrap}
+.sb-item{display:flex;align-items:center;gap:14px;height:44px;margin:2px 12px;padding:0 16px;border-radius:12px;color:#3b5566;font-size:14px;white-space:nowrap;overflow:hidden;position:relative;transition:background .2s,color .2s}
+.sb-item svg{flex:none;width:20px;height:20px}
+.sb-item:hover{background:#E9F8F0;color:#142B3A}
+.sb-item:focus-visible,#sbToggle:focus-visible{outline:2px solid #20B879;outline-offset:2px}
+.sb-item[aria-current=page]{background:#E9F8F0;color:#138B65;font-weight:600}
+.sb-item[aria-current=page]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#20B879}
+.sb-label{transition:opacity .2s}
+.sb-sep{height:1px;background:rgba(20,43,58,.08);margin:10px 24px}
+#sbToggle .chev{transition:transform .28s var(--ease)}
+@media(min-width:1024px){
+ #sb{transform:none}#scrim{display:none}
+ #shell{margin-left:var(--sw)}
+ .collapsed{--sw:76px}
+ .collapsed #sb{width:76px}
+ .collapsed .sb-label{opacity:0;pointer-events:none}
+ .collapsed #sbToggle .chev{transform:rotate(180deg)}
+}
+.btn{transition:transform .2s,box-shadow .2s,background .2s}.btn:hover{transform:translateY(-1px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa9b3;display:inline-block}
+.dot.ok{background:#20B879;animation:pulse 2s infinite}.dot.bad{background:#D95757}.dot.wait{background:#477EBB}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(32,184,121,.5)}70%{box-shadow:0 0 0 7px rgba(32,184,121,0)}100%{box-shadow:0 0 0 0 rgba(32,184,121,0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.flow{stroke-dasharray:4 6;animation:flow 1.4s linear infinite}
+.grid-bg{background-image:radial-gradient(rgba(20,43,58,.08) 1px,transparent 1px);background-size:18px 18px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:6px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>try{if(localStorage.getItem("vm-sb")==="1")document.documentElement.classList.add("collapsed")}catch(e){}document.documentElement.classList.add("preload")</script>
+</head>
+<body class="min-h-screen">
+
+<!-- SIDEBAR -->
+<aside id="sb" aria-label="Primary navigation">
+ <a href="index.html" class="sb-brand" aria-label="VeriMed-AI home">
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none"><g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g><circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/></svg>
+  <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
+ </a>
+ <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
+  <a class="sb-item" href="dashboard.html" data-label="Dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+  <div class="sb-sep" role="presentation"></div>
+  <a class="sb-item" href="new-case.html" data-label="New Clinical Case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+  <a class="sb-item" href="diagnostic.html" data-label="Diagnostic Deliberation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+  <a class="sb-item" href="reports.html" data-label="Diagnostic Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+  <a class="sb-item" href="treatment.html" data-label="Treatment Planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+  <a class="sb-item" href="verification.html" data-label="Formal Verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+  <a class="sb-item" href="audit.html" data-label="Audit History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
+ </nav>
+ <div class="border-t border-navy/10 py-3">
+  <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Expand sidebar">
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="sb-label">Collapse</span></button>
+ </div>
+</aside>
+<div id="scrim"></div>
+<div id="shell">
+<header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
+ <div class="px-5 h-[68px] flex items-center gap-3">
+  <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
+  <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
+  <div class="ml-auto flex items-center gap-2">
+   <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+   <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navModel"></i><span id="navModelTxt">Model…</span></span>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-[1400px] mx-auto px-5 pb-16">
+
+ <!-- HERO -->
+ <section class="pt-12 pb-10 rise flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+  <div class="max-w-3xl">
+   <p class="lbl text-forest mb-4">VeriMed / Clinical Intelligence Workspace</p>
+   <h1 class="font-extrabold tracking-tight leading-[1.02] text-5xl md:text-6xl">Your Clinical <span class="bg-gradient-to-r from-emerald via-cyan to-clinical bg-clip-text text-transparent">Intelligence</span> Centre.</h1>
+   <p class="mt-5 text-lg text-navy/65 max-w-2xl">Challenge diagnostic assumptions. Examine clinical evidence. Independently verify medication constraints.</p>
+   <div class="mt-7 flex flex-wrap gap-3">
+    <a href="new-case.html" class="btn bg-navy text-white font-semibold rounded-full px-6 py-3.5 hover:shadow-lg">+ New Clinical Case</a>
+    <button id="demoBtn" class="btn border border-navy/20 bg-off font-semibold rounded-full px-6 py-3.5 hover:bg-mint disabled:opacity-50">Load Demonstration Case</button>
+   </div>
+   <p id="demoMsg" class="mt-3 text-sm min-h-[20px]" role="status"></p>
+  </div>
+  <div class="lbl text-navy/50 lg:text-right"><span id="today"></span></div>
+ </section>
+
+ <!-- ENGINES -->
+ <section class="grid lg:grid-cols-2 gap-6" aria-labelledby="eng">
+  <h2 id="eng" class="sr-only">Intelligence engines</h2>
+
+  <article class="card p-7 relative overflow-hidden rise">
+   <div class="absolute inset-0 grid-bg opacity-60 pointer-events-none"></div>
+   <div class="relative">
+    <p class="lbl text-forest">Engine 01 · Diagnostic Falsification</p>
+    <h3 class="text-2xl font-extrabold mt-2">Diagnostic Intelligence Engine</h3>
+    <p class="text-navy/65 mt-3 max-w-lg">Three independent specialist agents challenge the initial working diagnosis and identify contradictions, missing evidence, and potentially dangerous alternatives.</p>
+    <svg viewBox="0 0 420 170" class="w-full max-w-md mt-4" role="img" aria-label="Three specialist agents connected to a synthesis node">
+     <g class="flow" stroke="#55BFC1" stroke-width="1.6" fill="none"><path d="M70 30C170 30 190 85 300 85"/><path d="M70 85H300"/><path d="M70 140C170 140 190 85 300 85"/></g>
+     <circle cx="70" cy="30" r="14" fill="#477EBB"/><circle cx="70" cy="85" r="14" fill="#55BFC1"/><circle cx="70" cy="140" r="14" fill="#8B75C7"/>
+     <circle cx="300" cy="85" r="30" fill="#20B879" opacity=".18"/><circle cx="300" cy="85" r="18" fill="#138B65"/><circle cx="300" cy="85" r="5" fill="#fff"/>
+     <text x="96" y="34" font-size="10" fill="#142B3A" font-family="JetBrains Mono">CARDIOLOGY</text>
+     <text x="96" y="89" font-size="10" fill="#142B3A" font-family="JetBrains Mono">TOX / METABOLIC</text>
+     <text x="96" y="144" font-size="10" fill="#142B3A" font-family="JetBrains Mono">INFECTIOUS DISEASE</text>
+     <text x="340" y="89" font-size="10" fill="#138B65" font-family="JetBrains Mono">SYNTHESIS</text>
+    </svg>
+    <ul class="grid sm:grid-cols-3 gap-2 mt-4">
+     <li class="border border-navy/10 rounded-xl p-3 bg-off"><span class="lbl text-clinical block">Cardiology Skeptic</span><span class="text-xs text-navy/60 flex items-center gap-1.5 mt-1.5"><i class="dot wait agent-dot"></i><span class="agent-txt">Checking…</span></span></li>
+     <li class="border border-navy/10 rounded-xl p-3 bg-off"><span class="lbl text-cyan block">Toxicology / Metabolic Skeptic</span><span class="text-xs text-navy/60 flex items-center gap-1.5 mt-1.5"><i class="dot wait agent-dot"></i><span class="agent-txt">Checking…</span></span></li>
+     <li class="border border-navy/10 rounded-xl p-3 bg-off"><span class="lbl text-lav block">Infectious Disease Skeptic</span><span class="text-xs text-navy/60 flex items-center gap-1.5 mt-1.5"><i class="dot wait agent-dot"></i><span class="agent-txt">Checking…</span></span></li>
+    </ul>
+    <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
+     <div><dt class="lbl text-navy/50">Model</dt><dd id="engModel" class="font-medium mt-1">Checking…</dd></div>
+     <div><dt class="lbl text-navy/50">Latest analysis</dt><dd id="engLatest" class="font-medium mt-1">—</dd></div>
+    </dl>
+    <a href="diagnostic.html" class="btn inline-block mt-6 bg-forest text-white font-semibold rounded-full px-6 py-3 hover:shadow-lg">Start Diagnostic Analysis →</a>
+   </div>
+  </article>
+
+  <article class="card p-7 relative overflow-hidden rise" style="animation-delay:.1s;background:linear-gradient(160deg,#142B3A,#1b3a4d);color:#fff;border-color:transparent">
+   <div class="absolute inset-0 pointer-events-none opacity-30" style="background-image:linear-gradient(rgba(85,191,193,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(85,191,193,.18) 1px,transparent 1px);background-size:28px 28px"></div>
+   <div class="relative">
+    <p class="lbl text-emerald">Engine 02 · Neuro-Symbolic Verification</p>
+    <h3 class="text-2xl font-extrabold mt-2">Formal Medication Verification</h3>
+    <p class="text-white/70 mt-3 max-w-lg">Independently evaluate structured medication candidates against configured patient-specific constraints using deterministic Python rules and Microsoft Z3.</p>
+    <ol class="mt-6 grid sm:grid-cols-2 gap-3">
+     <li class="border border-white/15 rounded-xl p-4"><span class="lbl text-cyan">01</span><p class="font-semibold mt-1">Candidate Normalization</p></li>
+     <li class="border border-white/15 rounded-xl p-4"><span class="lbl text-cyan">02</span><p class="font-semibold mt-1">Clinical Rule Evaluation</p></li>
+     <li class="border border-white/15 rounded-xl p-4"><span class="lbl text-cyan">03</span><p class="font-semibold mt-1">Z3 Constraint Solving</p></li>
+     <li class="border border-white/15 rounded-xl p-4"><span class="lbl text-cyan">04</span><p class="font-semibold mt-1">Verification Report</p></li>
+    </ol>
+    <dl class="mt-5 text-sm"><dt class="lbl text-white/50">Z3 engine</dt><dd class="mt-1 flex items-center gap-2"><i class="dot wait" id="z3Dot"></i><span id="z3Txt">Checking…</span></dd></dl>
+    <a href="verification.html" class="btn inline-block mt-6 bg-emerald text-navy font-bold rounded-full px-6 py-3 hover:shadow-lg">Open Verification Workspace →</a>
+   </div>
+  </article>
+ </section>
+
+ <!-- CASES -->
+ <section class="mt-16" aria-labelledby="cs">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+   <div><p class="lbl text-forest">Case management</p>
+    <h2 id="cs" class="text-3xl font-extrabold mt-1">Clinical Case Workspace</h2>
+    <p class="text-navy/60 mt-1">Your recent diagnostic investigations and clinical review activity.</p></div>
+   <div class="flex flex-wrap gap-2">
+    <label class="sr-only" for="q">Search cases</label>
+    <input id="q" type="search" placeholder="Search by ID, patient or diagnosis" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-emerald/50">
+    <label class="sr-only" for="fs">Diagnostic status</label>
+    <select id="fs" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm"><option value="">All statuses</option><option>Not Started</option><option>In Progress</option><option>Completed</option><option>Review Required</option><option>Failed</option></select>
+    <label class="sr-only" for="fu">Urgency</label>
+    <select id="fu" class="border border-navy/15 bg-off rounded-full px-4 py-2.5 text-sm"><option value="">All urgency</option><option>Critical Concern</option><option>High Concern</option><option>Moderate Concern</option><option>Low Concern</option><option>Insufficient Information</option></select>
+   </div>
+  </div>
+  <div class="card mt-5 overflow-x-auto" style="transform:none">
+   <table class="w-full text-sm min-w-[860px]">
+    <thead><tr class="lbl text-navy/50 text-left border-b border-navy/10"><th class="p-4 font-normal">Case</th><th class="font-normal">Patient</th><th class="font-normal">Working diagnosis</th><th class="font-normal">Status</th><th class="font-normal">Urgency</th><th class="font-normal">Review</th><th class="font-normal">Updated</th><th></th></tr></thead>
+    <tbody id="casesBody"></tbody>
+   </table>
+   <div id="casesState" class="p-10 text-center text-navy/60" role="status">Loading cases…</div>
+  </div>
+ </section>
+
+ <!-- SYSTEM STATUS -->
+ <section class="mt-16" aria-labelledby="ss">
+  <div class="flex items-end justify-between flex-wrap gap-3">
+   <div><p class="lbl text-forest">Health checks</p><h2 id="ss" class="text-3xl font-extrabold mt-1">Live System Status</h2></div>
+   <p class="lbl text-navy/50 flex items-center gap-2"><i class="dot" id="liveDot"></i><span id="liveTxt">Not connected</span></p>
+  </div>
+  <div id="sysGrid" class="mt-5 grid sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+ </section>
+
+ <!-- ACTIVITY -->
+ <section class="mt-16 grid xl:grid-cols-5 gap-6">
+  <div class="xl:col-span-3">
+   <p class="lbl text-forest">Z3 + deterministic rules</p>
+   <h2 class="text-3xl font-extrabold mt-1">Verification Activity</h2>
+   <div class="card mt-5 overflow-x-auto" style="transform:none">
+    <table class="w-full text-sm min-w-[640px]">
+     <thead><tr class="lbl text-navy/50 text-left border-b border-navy/10"><th class="p-4 font-normal">ID</th><th class="font-normal">Case</th><th class="font-normal">Candidate</th><th class="font-normal">Result</th><th class="font-normal">Violations</th><th class="font-normal">Time</th><th></th></tr></thead>
+     <tbody id="verBody"></tbody>
+    </table>
+    <div id="verState" class="p-8 text-center text-navy/60" role="status">Loading…</div>
+   </div>
+   <p class="text-xs text-navy/55 mt-3 leading-relaxed"><b>SAT</b> — configured formal constraints passed; eligible for clinician review. <b>UNSAT</b> — configured constraints were violated. <b>UNKNOWN</b> — inconclusive; clinician review required. SAT is not proof of medication safety.</p>
+  </div>
+  <div class="xl:col-span-2">
+   <p class="lbl text-forest">Specialist agents</p>
+   <h2 class="text-3xl font-extrabold mt-1">Diagnostic Activity</h2>
+   <div id="diagList" class="mt-5 grid gap-3"></div>
+   <div id="diagState" class="card p-8 text-center text-navy/60 mt-3" style="transform:none" role="status">Loading…</div>
+  </div>
+ </section>
+
+ <!-- QUICK ACTIONS -->
+ <section class="mt-16" aria-labelledby="qa">
+  <h2 id="qa" class="lbl text-navy/50 mb-3">Quick actions</h2>
+  <div class="flex flex-wrap gap-2.5">
+   <a href="new-case.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Create Clinical Case</a>
+   <button id="demoBtn2" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Load Synthetic Demo</button>
+   <a href="reports.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Review Diagnostic Reports</a>
+   <a href="verification.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">Verify Medication</a>
+   <a href="audit.html" class="btn border border-navy/15 bg-off rounded-full px-5 py-2.5 text-sm font-medium hover:bg-mint">View Audit History</a>
+  </div>
+ </section>
+</main>
+
+<footer class="border-t border-navy/10 bg-off/70">
+ <p class="max-w-[1400px] mx-auto px-5 py-6 text-xs text-navy/55 leading-relaxed">VeriMed-AI is an experimental clinical decision-support research prototype. It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems. All findings and medication proposals require qualified clinician review. Formal verification evaluates only explicitly encoded constraints and does not establish clinical safety.</p>
+</footer>
+
+</div>
+
+<script>
+/* ===== CONFIG — adjust to match your FastAPI routes ===== */
+const API_BASE = 'http://127.0.0.1:8000';
+const EP = {
+  health:        '/health',               // expected: {status, components:{backend,model,mongodb,crewai,z3}}
+  cases:         '/api/cases',            // array or {items:[...]}
+  verifications: '/api/verifications',    // array or {items:[...]}
+  diagnostics:   '/api/diagnostics',      // array or {items:[...]}
+  demoCase:      '/api/cases/demo',       // POST — loads the synthetic demo case
+};
+const CASE_URL = id => `case.html?id=${encodeURIComponent(id)}`;
+const VER_URL  = id => `verification.html?id=${encodeURIComponent(id)}`;
+const DIAG_URL = id => `reports.html?case=${encodeURIComponent(id)}`;
+const REFRESH_MS = 15000;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = d => Array.isArray(d) ? d : (d?.items || d?.data || d?.results || []);
+const pick = (o, ...k) => { for (const x of k) if (o?.[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; return null; };
+const when = t => { if (!t) return '—'; const d = new Date(t); return isNaN(d) ? esc(t) : d.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); };
+
+async function api(path, opts = {}) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch(API_BASE + path, {...opts, signal: c.signal});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+$('#today').textContent = new Date().toLocaleDateString([], {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const root=document.documentElement, navItems=[...document.querySelectorAll('.sb-item')];
+const isDesktop=()=>matchMedia('(min-width:1024px)').matches;
+function syncSb(){
+  const c=root.classList.contains('collapsed')&&isDesktop();
+  navItems.forEach(a=>c?a.setAttribute('title',a.dataset.label):a.removeAttribute('title'));
+  const t=$('#sbToggle'); t.setAttribute('aria-expanded',String(!c)); t.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar'); t.dataset.label=c?'Expand sidebar':'Collapse sidebar';
+  t.querySelector('.sb-label').textContent=c?'Expand':'Collapse';
+}
+$('#sbToggle').addEventListener('click',()=>{root.classList.toggle('collapsed');try{localStorage.setItem('vm-sb',root.classList.contains('collapsed')?'1':'0')}catch(e){}syncSb()});
+const closeDrawer=()=>root.classList.remove('sb-open');
+$('#menuBtn').addEventListener('click',()=>root.classList.add('sb-open'));
+$('#scrim').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+navItems.forEach(a=>a.addEventListener('click',closeDrawer));
+matchMedia('(min-width:1024px)').addEventListener('change',()=>{closeDrawer();syncSb()});
+syncSb();
+requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('preload')));
+
+/* ---------- badges ---------- */
+const statusCls = {'Completed':'bg-mint text-forest','In Progress':'bg-clinical/10 text-clinical','Review Required':'bg-lav/15 text-lav','Failed':'bg-warn/10 text-warn','Not Started':'bg-navy/5 text-navy/60'};
+const urgCls = {'Critical Concern':'bg-warn/10 text-warn','High Concern':'bg-warn/10 text-warn','Moderate Concern':'bg-clinical/10 text-clinical','Low Concern':'bg-mint text-forest','Insufficient Information':'bg-navy/5 text-navy/60'};
+const badge = (t, m) => t ? `<span class="badge ${m[t] || 'bg-navy/5 text-navy/60'}">${esc(t)}</span>` : '<span class="text-navy/40">—</span>';
+const solver = s => {
+  s = String(s || '').toUpperCase();
+  const m = {SAT:['bg-mint text-forest','SAT · eligible for review'], UNSAT:['bg-warn/10 text-warn','UNSAT · constraints violated'], UNKNOWN:['bg-lav/15 text-lav','UNKNOWN · review required']}[s];
+  return m ? `<span class="badge ${m[0]}">${m[1]}</span>` : '<span class="text-navy/40">—</span>';
+};
+
+/* ---------- cases ---------- */
+let CASES = [];
+const normCase = c => ({
+  id: pick(c,'case_id','id','_id'), patient: pick(c,'patient_identifier','patient_id','patient','synthetic_id','name'),
+  age: pick(c,'age','patient_age'), dx: pick(c,'working_diagnosis','diagnosis','initial_diagnosis'),
+  status: pick(c,'diagnostic_status','status'), urgency: pick(c,'urgency','urgency_classification'),
+  review: pick(c,'review_status','review_state'), updated: pick(c,'updated_at','last_updated','created_at')
+});
+function renderCases() {
+  const q = $('#q').value.trim().toLowerCase(), fs = $('#fs').value, fu = $('#fu').value;
+  const rows = CASES.filter(c => (!fs || c.status === fs) && (!fu || c.urgency === fu) &&
+    (!q || [c.id, c.patient, c.dx].some(v => String(v || '').toLowerCase().includes(q))));
+  $('#casesBody').innerHTML = rows.map(c => `<tr class="border-b border-navy/5 hover:bg-mint/50">
+    <td class="p-4 font-mono text-xs">${esc(c.id)}</td>
+    <td>${esc(c.patient) || '—'}${c.age ? `<span class="text-navy/50"> · ${esc(c.age)}y</span>` : ''}</td>
+    <td class="max-w-[240px]">${esc(c.dx) || '—'}</td><td>${badge(c.status, statusCls)}</td><td>${badge(c.urgency, urgCls)}</td>
+    <td>${esc(c.review) || '—'}</td><td class="text-navy/60">${when(c.updated)}</td>
+    <td class="pr-4"><a class="font-semibold text-forest hover:underline" href="${CASE_URL(c.id)}">Open →</a></td></tr>`).join('');
+  const s = $('#casesState');
+  s.classList.toggle('hidden', rows.length > 0);
+  if (!rows.length) s.innerHTML = CASES.length ? 'No cases match your filters.'
+    : 'No clinical cases yet.<br><a class="text-forest font-semibold hover:underline" href="new-case.html">Create your first case</a> or load the demonstration case.';
+}
+['q','fs','fu'].forEach(id => $('#'+id).addEventListener('input', renderCases));
+
+async function loadCases() {
+  try { CASES = list(await api(EP.cases)).map(normCase); renderCases(); }
+  catch (e) { CASES = []; $('#casesBody').innerHTML = ''; $('#casesState').classList.remove('hidden');
+    $('#casesState').innerHTML = `<span class="text-warn font-medium">Could not load cases.</span><br>The backend or MongoDB may be unavailable (${esc(e.message)}).`; }
+}
+
+/* ---------- verification ---------- */
+async function loadVer() {
+  const st = $('#verState'), b = $('#verBody');
+  try {
+    const rows = list(await api(EP.verifications)).slice(0, 8);
+    b.innerHTML = rows.map(v => {
+      const id = pick(v,'verification_id','id','_id'), viol = pick(v,'violations','rule_violations','violation_count');
+      const n = Array.isArray(viol) ? viol.length : viol;
+      return `<tr class="border-b border-navy/5 hover:bg-mint/50"><td class="p-4 font-mono text-xs">${esc(id)}</td>
+      <td class="font-mono text-xs">${esc(pick(v,'case_id'))}</td><td>${esc(pick(v,'medication','medication_candidate','drug'))||'—'}</td>
+      <td>${solver(pick(v,'solver_status','status','result'))}</td><td>${n ?? '—'}</td>
+      <td class="text-navy/60">${when(pick(v,'timestamp','created_at'))}</td>
+      <td class="pr-4"><a class="font-semibold text-forest hover:underline" href="${VER_URL(id)}">Open →</a></td></tr>`; }).join('');
+    st.classList.toggle('hidden', rows.length > 0);
+    if (!rows.length) st.textContent = 'No verification records have been persisted yet.';
+  } catch (e) { b.innerHTML=''; st.classList.remove('hidden'); st.innerHTML = `<span class="text-warn font-medium">Could not load verification records.</span><br>${esc(e.message)}`; }
+}
+
+/* ---------- diagnostics ---------- */
+async function loadDiag() {
+  const st = $('#diagState'), L = $('#diagList');
+  try {
+    const rows = list(await api(EP.diagnostics)).slice(0, 5);
+    L.innerHTML = rows.map(d => {
+      const cid = pick(d,'case_id','id'), done = pick(d,'completed_agents') || [], fail = pick(d,'failed_agents') || [];
+      const cnt = x => Array.isArray(x) ? x.length : x;
+      return `<a href="${DIAG_URL(cid)}" class="card p-4 block"><div class="flex justify-between gap-2"><span class="font-mono text-xs">${esc(cid)}</span>${badge(pick(d,'urgency'), urgCls)}</div>
+      <p class="font-semibold mt-1.5">${esc(pick(d,'working_diagnosis','diagnosis'))||'—'}</p>
+      <p class="text-xs text-navy/60 mt-1.5">Agents completed: ${esc(cnt(done))}/3${cnt(fail) ? ` · <span class="text-warn">failed: ${esc(cnt(fail))}</span>` : ''} · Report: ${esc(pick(d,'report_status','status'))||'—'}</p>
+      <p class="text-xs text-navy/50 mt-1">${esc(pick(d,'review_state','review_status'))||'Review: —'} · ${when(pick(d,'timestamp','updated_at','created_at'))}</p></a>`; }).join('');
+    st.classList.toggle('hidden', rows.length > 0);
+    if (!rows.length) st.textContent = 'No diagnostic reports yet.';
+    const last = rows[0]; $('#engLatest').textContent = last ? (pick(last,'case_id','id') + ' · ' + (pick(last,'report_status','status') || '')) : 'None yet';
+  } catch (e) { L.innerHTML=''; st.classList.remove('hidden'); st.innerHTML = `<span class="text-warn font-medium">Could not load diagnostic activity.</span><br>${esc(e.message)}`; $('#engLatest').textContent='Unavailable'; }
+}
+
+/* ---------- system status ---------- */
+const COMPONENTS = [['backend','FastAPI Backend'],['model','Local MedGemma Model'],['mongodb','MongoDB Database'],['crewai','CrewAI Orchestration'],['z3','Z3 Verification Engine']];
+const norm = v => {
+  if (v === true) return 'Operational'; if (v === false) return 'Unavailable';
+  const s = String(v ?? '').toLowerCase();
+  if (/^(ok|up|healthy|operational|ready|connected|available)$/.test(s)) return 'Operational';
+  if (/init|load|start/.test(s)) return 'Initializing';
+  if (/not.?config|disabled|missing/.test(s)) return 'Not Configured';
+  if (/err|fail/.test(s)) return 'Error';
+  if (/down|unavail|offline/.test(s)) return 'Unavailable';
+  return null;
+};
+const dotCls = {Operational:'ok', Initializing:'wait', Unavailable:'bad', Error:'bad', 'Not Configured':''};
+function setDot(id, txtId, state, label) { const d=$(id); d.className='dot '+(dotCls[state]??''); $(txtId).textContent=label; }
+
+async function loadHealth() {
+  let h = null, err = null;
+  try { h = await api(EP.health); } catch (e) { err = e; }
+  const comp = h?.components || h?.checks || h || {};
+  const states = {};
+  COMPONENTS.forEach(([k]) => {
+    if (k === 'backend') { states[k] = err ? 'Unavailable' : (norm(comp.backend ?? h?.status) || 'Operational'); return; }
+    if (err) { states[k] = 'Unavailable'; return; }
+    const raw = typeof comp[k] === 'object' && comp[k] ? (comp[k].status ?? comp[k].ok) : comp[k];
+    states[k] = norm(raw) || 'Not Configured';
+  });
+  $('#sysGrid').innerHTML = COMPONENTS.map(([k, n]) => {
+    const s = states[k];
+    return `<div class="card p-4" style="transform:none"><p class="lbl text-navy/50">${n}</p>
+      <p class="mt-2 flex items-center gap-2 font-semibold text-sm"><i class="dot ${dotCls[s] ?? ''}"></i>${s}</p></div>`; }).join('');
+  setDot('#navBackend','#navBackendTxt', states.backend, 'Backend ' + states.backend.toLowerCase());
+  setDot('#navModel','#navModelTxt', states.model, 'Model ' + states.model.toLowerCase());
+  setDot('#z3Dot','#z3Txt', states.z3, states.z3);
+  $('#engModel').textContent = states.model;
+  document.querySelectorAll('.agent-dot').forEach(d => d.className = 'dot agent-dot ' + (dotCls[states.crewai] ?? ''));
+  document.querySelectorAll('.agent-txt').forEach(t => t.textContent = states.crewai === 'Operational' ? 'Orchestration ready' : states.crewai);
+  setDot('#liveDot','#liveTxt', err ? 'Unavailable' : 'Operational', err ? 'Not connected · ' + err.message : 'Live · checked ' + new Date().toLocaleTimeString());
+}
+
+/* ---------- demo case ---------- */
+async function loadDemo(btn) {
+  const msg = $('#demoMsg'); [$('#demoBtn'), $('#demoBtn2')].forEach(b => b.disabled = true);
+  msg.className = 'mt-3 text-sm text-navy/60'; msg.textContent = 'Loading synthetic demonstration case…';
+  try {
+    const r = await api(EP.demoCase, {method:'POST'});
+    const id = pick(r,'case_id','id','_id');
+    msg.className = 'mt-3 text-sm text-forest font-medium';
+    msg.innerHTML = 'Demonstration case loaded.' + (id ? ` <a class="underline" href="${CASE_URL(id)}">Open case →</a>` : '');
+    loadCases();
+  } catch (e) { msg.className = 'mt-3 text-sm text-warn font-medium'; msg.textContent = 'Could not load the demonstration case: ' + e.message; }
+  finally { [$('#demoBtn'), $('#demoBtn2')].forEach(b => b.disabled = false); }
+}
+$('#demoBtn').addEventListener('click', loadDemo); $('#demoBtn2').addEventListener('click', loadDemo);
+
+function refresh() { loadHealth(); loadCases(); loadVer(); loadDiag(); }
+refresh(); setInterval(loadHealth, REFRESH_MS);
+</script>
+</body>
+</html>
