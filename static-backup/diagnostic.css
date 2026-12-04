@@ -45,4 +45,4 @@ h1,h2,h3,.font-head{font-family:Manrope,sans-serif}
 #stage:not([data-run="1"]) .flow{animation:none;opacity:.3}
 .li{position:relative;padding-left:14px;font-size:13px;line-height:1.5;color:rgba(20,43,58,.78)}.li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--c,#20B879)}
 .sk{background:linear-gradient(90deg,#e9f0ee,#f6faf8,#e9f0ee);background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:8px}@keyframes sk{to{background-position:-200% 0}}
-</style>
+
