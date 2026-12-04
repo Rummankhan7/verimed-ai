@@ -1,0 +1,18 @@
+{
+  "file_version": "0.1.0",
+  "defaults": {"jurisdiction": "US (FDA labeling) and/or international guideline, as cited per rule", "population": "Adults (18 years and over)", "rule_version": "1.0.0", "effective_date": "2026-12-02", "last_review_date": null, "review_status": "UNVERIFIED_DRAFT: encoded by the developers from the cited source. Confirm against the current source and a clinical pharmacist before any clinical use.", "kind": "numeric", "enforcement": "hard", "missing_policy": "fail_closed"},
+  "rules": [
+    {"rule_id": "INT-WARF-ASA-001", "kind": "interaction", "enforcement": "soft", "constraint_type": "high_risk_interaction", "severity": "high",
+     "ingredients": ["warfarin", "aspirin"],
+     "description": "Warfarin with aspirin increases bleeding risk. Not an absolute contraindication: indication, dose and monitoring determine suitability; clinician review required.",
+     "source": {"title": "Warfarin sodium tablets: FDA-approved prescribing information (Drug Interactions)", "url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=warfarin", "publication_date": null, "note": "Verify."}},
+    {"rule_id": "INT-WARF-IBU-001", "kind": "interaction", "enforcement": "soft", "constraint_type": "high_risk_interaction", "severity": "high",
+     "ingredients": ["warfarin", "ibuprofen"],
+     "description": "Warfarin with NSAIDs such as ibuprofen increases bleeding risk; clinician review required.",
+     "source": {"title": "Warfarin sodium tablets: FDA-approved prescribing information (Drug Interactions)", "url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=warfarin", "publication_date": null, "note": "Verify."}},
+    {"rule_id": "INT-ASA-IBU-001", "kind": "interaction", "enforcement": "soft", "constraint_type": "monitoring_requirement", "severity": "moderate",
+     "ingredients": ["aspirin", "ibuprofen"],
+     "description": "Ibuprofen may interfere with the antiplatelet effect of low-dose aspirin; clinician review of timing/need required.",
+     "source": {"title": "FDA information: concomitant use of ibuprofen and aspirin", "url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=ibuprofen", "publication_date": null, "note": "Verify."}}
+  ]
+}

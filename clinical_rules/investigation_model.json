@@ -1,0 +1,13 @@
+{
+  "disclaimer": "EXPERIMENTAL. Likelihood values below are ILLUSTRATIVE PLACEHOLDERS chosen by the developers for demonstrating the information-gain computation. They are NOT validated sensitivities/specificities and must be replaced by sourced data before any real use. Priors are assumed uniform over the hypotheses under consideration. Clinical urgency and emergency escalation always override this ranking. Recommendations are for clinician consideration only; nothing is ordered automatically.",
+  "categories": ["cardiac", "metabolic_renal", "infectious", "gastrointestinal", "other"],
+  "tests": [
+    {"name": "12-lead ECG", "aliases": ["ecg", "ekg", "electrocardiogram"], "positive_given": {"cardiac": 0.80, "metabolic_renal": 0.20, "infectious": 0.10, "gastrointestinal": 0.05, "other": 0.10}, "clinical_relevance": 1.0, "patient_risk": 0.0, "cost": 0.1},
+    {"name": "Serial high-sensitivity troponin", "aliases": ["troponin", "hs-troponin", "hs troponin", "cardiac enzymes"], "positive_given": {"cardiac": 0.85, "metabolic_renal": 0.20, "infectious": 0.15, "gastrointestinal": 0.03, "other": 0.08}, "clinical_relevance": 1.0, "patient_risk": 0.05, "cost": 0.3},
+    {"name": "Serum lactate", "aliases": ["lactate"], "positive_given": {"cardiac": 0.40, "metabolic_renal": 0.60, "infectious": 0.50, "gastrointestinal": 0.10, "other": 0.10}, "clinical_relevance": 0.8, "patient_risk": 0.05, "cost": 0.2},
+    {"name": "Venous/arterial blood gas with electrolytes", "aliases": ["blood gas", "abg", "vbg", "electrolytes"], "positive_given": {"cardiac": 0.25, "metabolic_renal": 0.75, "infectious": 0.30, "gastrointestinal": 0.10, "other": 0.10}, "clinical_relevance": 0.8, "patient_risk": 0.1, "cost": 0.3},
+    {"name": "Complete blood count with differential", "aliases": ["cbc", "wbc", "full blood count"], "positive_given": {"cardiac": 0.15, "metabolic_renal": 0.20, "infectious": 0.70, "gastrointestinal": 0.30, "other": 0.15}, "clinical_relevance": 0.6, "patient_risk": 0.02, "cost": 0.1},
+    {"name": "Blood cultures", "aliases": ["culture", "cultures"], "positive_given": {"cardiac": 0.02, "metabolic_renal": 0.03, "infectious": 0.45, "gastrointestinal": 0.05, "other": 0.03}, "clinical_relevance": 0.6, "patient_risk": 0.02, "cost": 0.4},
+    {"name": "Abdominal imaging (ultrasound)", "aliases": ["ultrasound", "abdominal ultrasound", "abdominal imaging"], "positive_given": {"cardiac": 0.03, "metabolic_renal": 0.15, "infectious": 0.20, "gastrointestinal": 0.60, "other": 0.15}, "clinical_relevance": 0.5, "patient_risk": 0.02, "cost": 0.5}
+  ]
+}

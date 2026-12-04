@@ -1,0 +1,26 @@
+{
+  "file_version": "0.1.0",
+  "defaults": {"jurisdiction": "US (FDA labeling) and/or international guideline, as cited per rule", "population": "Adults (18 years and over)", "rule_version": "1.0.0", "effective_date": "2026-12-02", "last_review_date": null, "review_status": "UNVERIFIED_DRAFT: encoded by the developers from the cited source. Confirm against the current source and a clinical pharmacist before any clinical use.", "kind": "numeric", "enforcement": "hard", "missing_policy": "fail_closed"},
+  "rules": [
+    {"rule_id": "MET-RENAL-001", "ingredient": "metformin", "constraint_type": "absolute_contraindication", "severity": "critical",
+     "description": "Oral metformin is contraindicated when eGFR is below 30 mL/min/1.73 m².",
+     "applies_if": [{"param": "route", "op": "==", "value": "oral"}],
+     "must_hold": [{"param": "egfr", "op": ">=", "value": 30}],
+     "source": {"title": "Metformin hydrochloride tablets: FDA-approved prescribing information (Contraindications)", "url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=metformin", "publication_date": null, "note": "Verify against the current label revision."}},
+    {"rule_id": "MET-RENAL-002", "ingredient": "metformin", "constraint_type": "dose_limit", "severity": "high",
+     "description": "When eGFR is 30 to <45, total daily metformin dose should not exceed 1000 mg (dose-reduction guidance).",
+     "applies_if": [{"param": "route", "op": "==", "value": "oral"}, {"param": "egfr", "op": ">=", "value": 30}, {"param": "egfr", "op": "<", "value": 45}],
+     "must_hold": [{"param": "daily_dose_mg", "op": "<=", "value": 1000}],
+     "source": {"title": "KDIGO 2022 Clinical Practice Guideline for Diabetes Management in CKD (metformin dosing by eGFR); see also ADA Standards of Care 2026, CKD section", "url": "https://doi.org/10.2337/dc26-s011", "publication_date": null, "note": "ADA 2026 CKD section: https://doi.org/10.2337/dc26-s011. Confirm the exact 1000 mg/day figure in the current guideline text."}},
+    {"rule_id": "MET-RENAL-003", "ingredient": "metformin", "constraint_type": "warning_requiring_review", "severity": "high", "enforcement": "soft",
+     "description": "Initiating metformin is not recommended when eGFR is 30 to <45; clinician must weigh benefit and risk.",
+     "applies_if": [{"param": "route", "op": "==", "value": "oral"}, {"param": "egfr", "op": ">=", "value": 30}, {"param": "egfr", "op": "<", "value": 45}],
+     "must_hold": [{"param": "is_new_start", "op": "==", "value": false}],
+     "source": {"title": "Metformin hydrochloride tablets: FDA-approved prescribing information (Dosage and Administration / Warnings)", "url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=metformin", "publication_date": null, "note": "Verify against the current label revision."}},
+    {"rule_id": "IBU-RENAL-001", "ingredient": "ibuprofen", "constraint_type": "warning_requiring_review", "severity": "high", "enforcement": "soft",
+     "description": "Ibuprofen is not recommended in advanced renal disease (eGFR below 30) unless benefit outweighs risk; clinician review required.",
+     "applies_if": [],
+     "must_hold": [{"param": "egfr", "op": ">=", "value": 30}],
+     "source": {"title": "Ibuprofen tablets: FDA-approved prescribing information (Warnings: renal toxicity)", "url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=ibuprofen", "publication_date": null, "note": "Label wording is qualitative; the eGFR 30 cut-off is a configured screening threshold."}}
+  ]
+}

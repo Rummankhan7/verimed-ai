@@ -1,0 +1,6 @@
+# Only needed if you downloaded a MedGemma GGUF file manually.
+# Replace the path, then:  ollama create medgemma1.5:4b -f Modelfile.example
+FROM ./medgemma-1.5-4b-it-Q4_K_M.gguf
+PARAMETER num_ctx 4096
+PARAMETER temperature 0.1
+# A Gemma-style chat TEMPLATE may be required. Prefer `ollama pull hf.co/<repo>:Q4_K_M`, which usually carries it.

@@ -1,0 +1,25 @@
+{
+  "_comment": "Synthetic demonstration case from the VeriMed-AI PRP. Timestamps are injected at load time. Allergy status and medication-list status are explicit demo-author assumptions (the PRP case lists no allergies); metformin dose/frequency are intentionally left missing.",
+  "patient_id": "SYN-0001",
+  "age": 58,
+  "sex": null,
+  "weight_kg": null,
+  "presenting_complaint": "Epigastric discomfort",
+  "symptoms": ["Diaphoresis present"],
+  "working_diagnosis": "Acute gastritis",
+  "hepatic_impairment": null,
+  "vitals": {"heart_rate": 112, "systolic_bp": 92, "diastolic_bp": 60, "recorded_at": "__NOW__"},
+  "labs": [
+    {"name": "creatinine", "value": 2.1, "unit": "mg/dL", "collected_at": "__NOW__"},
+    {"name": "egfr", "value": 32, "unit": "mL/min/1.73m²", "collected_at": "__NOW__"}
+  ],
+  "investigations": [
+    {"name": "ECG", "status": "not_available"},
+    {"name": "Serial hs-troponin", "status": "not_available"}
+  ],
+  "medication_status": "listed",
+  "medications": [{"name": "Metformin", "active_ingredient": "metformin", "route": "oral"}],
+  "allergy_status": "none_known",
+  "allergies": [],
+  "synthetic": true
+}

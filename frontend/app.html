@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VeriMed-AI — Workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -16,14 +15,9 @@
             navy: '#142B3A', forest: '#138B65', emerald: '#20B879',
             mint: '#E9F8F0', pale: '#F0FBF5', off: '#FCFEFD',
             cyan: '#55BFC1', clinical: '#477EBB', lav: '#8B75C7', warn: '#D95757',
-            teal2: { 500: '#20B879', 600: '#138B65', 700: '#138B65' },
-            paper: '#F0FBF5'
+            teal2: { 500: '#20B879', 600: '#138B65', 700: '#138B65' }
           },
-          fontFamily: {
-            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-            head: ['Manrope', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
-          }
+          fontFamily: { sans: ['Inter', 'sans-serif'], head: ['Manrope', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] }
         }
       }
     };
@@ -39,68 +33,40 @@
 <body class="min-h-screen">
 
   <aside id="sb" aria-label="Primary navigation">
-    <a href="/" class="sb-brand" aria-label="VeriMed-AI home">
-      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none" aria-hidden="true">
+    <a href="/" class="sb-brand">
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" class="flex-none">
         <g stroke="#55BFC1" stroke-width="1.8"><path d="M20 11L9 30M20 11l11 19M9 30h22"/></g>
-        <circle cx="20" cy="11" r="4.5" fill="#477EBB"/>
-        <circle cx="9" cy="30" r="4.5" fill="#20B879"/>
-        <circle cx="31" cy="30" r="4.5" fill="#8B75C7"/>
-        <circle cx="20" cy="23" r="2.4" fill="#142B3A"/>
+        <circle cx="20" cy="11" r="4.5" fill="#477EBB"/><circle cx="9" cy="30" r="4.5" fill="#20B879"/><circle cx="31" cy="30" r="4.5" fill="#8B75C7"/><circle cx="20" cy="23" r="2.4" fill="#142B3A"/>
       </svg>
       <span class="sb-label font-head font-extrabold tracking-[.22em] text-[15px]">VERIMED-AI</span>
     </a>
 
     <nav class="flex-1 overflow-y-auto overflow-x-hidden pt-2" aria-label="Primary">
-      <a class="sb-item" href="/" data-route="home" data-label="Home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
-        <span class="sb-label">Home</span>
-      </a>
-      <div class="sb-sep" role="presentation"></div>
+      <a class="sb-item" href="/" data-route="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="sb-label">Home</span></a>
+      <div class="sb-sep"></div>
 
-      <a class="sb-item" href="#/dashboard" data-route="dashboard" data-label="Dashboard">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-        <span class="sb-label">Dashboard</span>
-      </a>
-      <a class="sb-item" href="#/patients" data-route="patients" data-label="Patient Registry">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15 20c.4-2.4 1.9-3.7 3.5-3.7 1.5 0 2.7 1 3 3"/></svg>
-        <span class="sb-label">Patient Registry</span>
-      </a>
-      <a class="sb-item" href="#/new-case" data-route="new-case" data-label="New Clinical Case">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        <span class="sb-label">New Clinical Case</span>
-      </a>
-      <a class="sb-item" href="#/case/latest/deliberation" data-route="deliberation" data-label="Diagnostic Deliberation">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg>
-        <span class="sb-label">Diagnostic Deliberation</span>
-      </a>
-      <a class="sb-item" href="#/case/latest/report" data-route="report" data-label="Diagnostic Reports">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>
-        <span class="sb-label">Diagnostic Reports</span>
-      </a>
-      <a class="sb-item" href="#/case/latest/treatment" data-route="treatment" data-label="Treatment Planning">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg>
-        <span class="sb-label">Treatment Planning</span>
-      </a>
-      <a class="sb-item" href="#/case/latest/verification" data-route="verification" data-label="Formal Verification">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg>
-        <span class="sb-label">Formal Verification</span>
-      </a>
-      <div class="sb-sep" role="presentation"></div>
-      <a class="sb-item" href="#/audit" data-route="audit" data-label="Audit History">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <span class="sb-label">Audit History</span>
-      </a>
+      <a class="sb-item" href="#/dashboard" data-route="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="sb-label">Dashboard</span></a>
+      <a class="sb-item" href="#/patients" data-route="patients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15 20c.4-2.4 1.9-3.7 3.5-3.7 1.5 0 2.7 1 3 3"/></svg><span class="sb-label">Patient Registry</span></a>
+      <a class="sb-item" href="#/new-case" data-route="new-case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-label">New Clinical Case</span></a>
+      
+      <a class="sb-item" href="#/case/latest/deliberation" data-route="deliberation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M10 13l-3.5 3M14 13l3.5 3"/></svg><span class="sb-label">Diagnostic Deliberation</span></a>
+      <a class="sb-item" href="#/case/latest/report" data-route="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span class="sb-label">Diagnostic Reports</span></a>
+      <a class="sb-item" href="#/case/latest/treatment" data-route="treatment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 9.5l5 5"/></svg><span class="sb-label">Treatment Planning</span></a>
+      <a class="sb-item" href="#/case/latest/verification" data-route="verification"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></svg><span class="sb-label">Formal Verification</span></a>
+      
+      <div class="sb-sep"></div>
+      
+      <a class="sb-item" href="#/knowledge" data-route="knowledge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="sb-label">Knowledge Center</span></a>
+      
+
+      <a class="sb-item" href="#/audit" data-route="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sb-label">Audit History</span></a>
     </nav>
 
     <div class="border-t border-navy/10 py-3">
-      <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-expanded="true" aria-controls="sb" aria-label="Collapse sidebar" data-label="Collapse sidebar">
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      <button id="sbToggle" type="button" class="sb-item w-[calc(100%-24px)] hidden lg:flex" aria-label="Collapse sidebar">
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 6l-6 6 6 6"/></svg>
         <span class="sb-label">Collapse</span>
       </button>
-      <a href="/docs" target="_blank" rel="noopener" class="sb-item" data-label="API docs">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-        <span class="sb-label">API docs ↗</span>
-      </a>
     </div>
   </aside>
 
@@ -109,78 +75,42 @@
   <div id="shell">
     <header class="sticky top-0 z-40 bg-off/85 backdrop-blur border-b border-navy/10">
       <div class="px-5 h-[68px] flex items-center gap-3">
-        <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2" aria-label="Open navigation">
-          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg>
-        </button>
+        <button id="menuBtn" type="button" class="lg:hidden border border-navy/15 rounded-xl p-2"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h16M3 11h16M3 16h16"/></svg></button>
         <span class="lbl text-navy/50 hidden sm:inline">Clinical Intelligence Workspace</span>
         <div class="ml-auto flex items-center gap-2">
-          <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]" title="Live backend health">
-            <i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span>
-          </span>
-          <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]" title="Local model status">
-            <i class="dot" id="navModel"></i><span id="navModelTxt">Model…</span>
-          </span>
+          <span class="inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navBackend"></i><span id="navBackendTxt">Backend…</span></span>
+          <span class="hidden sm:inline-flex items-center gap-2 border border-navy/10 rounded-full px-3 py-1.5 bg-off lbl !text-[10.5px]"><i class="dot" id="navModel"></i><span id="navModelTxt">Model…</span></span>
         </div>
       </div>
     </header>
 
     <div id="casebar" class="hidden"></div>
-
-    <main id="view" class="max-w-[1400px] mx-auto px-5 pb-28 pt-4"></main>
-
-    <footer class="border-t border-navy/10 bg-off/70">
-      <p class="max-w-[1400px] mx-auto px-5 py-6 text-xs text-navy/55 leading-relaxed">
-        <b class="text-navy">VeriMed-AI is an experimental clinical decision-support research prototype.</b>
-        It is not a substitute for professional medical judgment, emergency assessment, or approved clinical systems.
-        All findings and medication proposals require qualified clinician review. Formal verification evaluates only
-        explicitly encoded constraints and does not establish clinical safety.
-      </p>
-    </footer>
+    <main id="view" class="max-w-[1400px] mx-auto px-5 pb-28 pt-8"></main>
   </div>
 
   <div id="toasts" class="fixed top-4 right-4 space-y-2 z-50"></div>
 
   <script>
     (function () {
-      const root = document.documentElement;
-      const sbToggle = document.getElementById('sbToggle');
-      const menuBtn = document.getElementById('menuBtn');
-      const scrim = document.getElementById('scrim');
+      const root = document.documentElement, sbToggle = document.getElementById('sbToggle'), menuBtn = document.getElementById('menuBtn'), scrim = document.getElementById('scrim');
       const navItems = [...document.querySelectorAll('.sb-item')];
-      const isDesktop = () => matchMedia('(min-width:1024px)').matches;
-
-      function syncSb() {
-        const c = root.classList.contains('collapsed') && isDesktop();
-        navItems.forEach(a => c ? a.setAttribute('title', a.dataset.label || '') : a.removeAttribute('title'));
-        if (sbToggle) {
-          sbToggle.setAttribute('aria-expanded', String(!c));
-          sbToggle.setAttribute('aria-label', c ? 'Expand sidebar' : 'Collapse sidebar');
-          sbToggle.dataset.label = c ? 'Expand sidebar' : 'Collapse sidebar';
-          const lbl = sbToggle.querySelector('.sb-label');
-          if (lbl) lbl.textContent = c ? 'Expand' : 'Collapse';
-        }
-      }
+      
       sbToggle?.addEventListener('click', () => {
         root.classList.toggle('collapsed');
         try { localStorage.setItem('vm-sb', root.classList.contains('collapsed') ? '1' : '0'); } catch (e) {}
-        syncSb();
       });
-      const closeDrawer = () => root.classList.remove('sb-open');
       menuBtn?.addEventListener('click', () => root.classList.add('sb-open'));
-      scrim?.addEventListener('click', closeDrawer);
-      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
-      navItems.forEach(a => a.addEventListener('click', closeDrawer));
-      matchMedia('(min-width:1024px)').addEventListener('change', () => { closeDrawer(); syncSb(); });
-      syncSb();
+      scrim?.addEventListener('click', () => root.classList.remove('sb-open'));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') root.classList.remove('sb-open'); });
+      navItems.forEach(a => a.addEventListener('click', () => root.classList.remove('sb-open')));
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('preload')));
 
       function markActive() {
-        const hash = (location.hash || '#/dashboard').replace(/^#\/?/, '').split('/')[0].split('?')[0];
-        const map = { '': 'dashboard', 'dashboard': 'dashboard', 'patients': 'patients', 'new-case': 'new-case', 'audit': 'audit' };
-        let key = map[hash];
-        if (hash === 'case') {
-          const parts = (location.hash || '').split('/').filter(Boolean);
-          key = ({ deliberation: 'deliberation', report: 'report', treatment: 'treatment', verification: 'verification' })[parts[2]] || 'deliberation';
+        const rawHash = location.hash.replace(/^#\/?/, '') || 'dashboard';
+        const parts = rawHash.split('/');
+        let key = parts[0];
+        if (key === 'case') {
+          key = parts[2] || 'deliberation'; // gets the sub-route
         }
         navItems.forEach(a => {
           if (a.dataset.route === key) a.setAttribute('aria-current', 'page');

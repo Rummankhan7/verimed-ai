@@ -1,0 +1,15 @@
+{
+  "file_version": "0.1.0",
+  "defaults": {"jurisdiction": "US (FDA labeling) and/or international guideline, as cited per rule", "population": "Adults (18 years and over)", "rule_version": "1.0.0", "effective_date": "2026-12-02", "last_review_date": null, "review_status": "UNVERIFIED_DRAFT: encoded by the developers from the cited source. Confirm against the current source and a clinical pharmacist before any clinical use.", "kind": "numeric", "enforcement": "hard", "missing_policy": "fail_closed"},
+  "exact_rule": {"rule_id": "ALG-EXACT-001", "constraint_type": "absolute_contraindication", "severity": "critical", "enforcement": "hard",
+     "description": "Candidate active ingredient matches a documented patient allergy.",
+     "source": {"title": "Documented-allergy check (prototype rule)", "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software", "publication_date": null, "note": "Prototype rule."}},
+  "class_rule": {"rule_id": "ALG-CLASS-001", "constraint_type": "warning_requiring_review", "severity": "high", "enforcement": "soft",
+     "description": "Candidate belongs to a drug class related to a documented allergy (possible cross-reactivity); clinician review required.",
+     "source": {"title": "Drug-class cross-reactivity screening (prototype; curated minimal class list)", "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software", "publication_date": null, "note": "Class membership list is a minimal illustrative set."}},
+  "classes": [
+    {"class_id": "penicillins", "members": ["amoxicillin", "ampicillin", "penicillin v", "penicillin g", "piperacillin"]},
+    {"class_id": "nsaids", "members": ["ibuprofen", "naproxen", "diclofenac", "aspirin", "ketorolac", "indomethacin"]},
+    {"class_id": "sulfonamide antibiotics", "members": ["sulfamethoxazole", "sulfadiazine"]}
+  ]
+}
